@@ -1,70 +1,145 @@
-
+﻿// MenuPosition implementation: handles edit, reverse, copy, and paste position actions.
 #include "menu_position.h"
+#include "../chess/ChessBoardWidget.h"
 #include "menu_utils.h"
 
-#include <QMenuBar>
-#include <QMenu>
 #include <QAction>
+#include <QApplication>
+#include <QClipboard>
 #include <QIcon>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
 #include <QToolBar>
 
-void positionMenus(QMainWindow* window)
+MenuPosition::MenuPosition(QMainWindow* mainWindow, ChessBoardWidget* chessBoard)
+    : QObject(mainWindow), m_mainWindow(mainWindow), m_chessBoard(chessBoard)
 {
-    QMenu *menuPosition = new QMenu(QObject::tr("Position"), window);
-
-    QAction *actEditPosition  = menuPosition->addAction(QIcon(":/icons/edit_icon.png"), QObject::tr("Edit Position"));
-    actEditPosition->setShortcut(QKeySequence("Ctrl+E"));
-
-    // menuPosition->addSeparator();
-    MenuUtils::addFullWidthSeparator(menuPosition, 2);
-
-    QAction *actReverseBoard  = menuPosition->addAction(QIcon(":/icons/reverse_icon.png"), QObject::tr("Reverse Position"));
-    actReverseBoard->setShortcut(QKeySequence("Ctrl+R"));
-
-    // menuPosition->addSeparator();
-    MenuUtils::addFullWidthSeparator(menuPosition, 2);
-
-    QAction *actCopyPosition  = menuPosition->addAction(QIcon(":/icons/copy_icon.png"), QObject::tr("Copy Position"));
-    actCopyPosition->setShortcut(QKeySequence("Ctrl+C"));
-
-    QAction *actCopyMoves     = menuPosition->addAction(QIcon(":/icons/copy_moves_icon.png"), QObject::tr("Copy MoveList"));
-    actCopyMoves->setShortcut(QKeySequence("Ctrl+Shift+C"));
-
-    QAction *actPastePosition = menuPosition->addAction(QIcon(":/icons/paste_icon.png"), QObject::tr("Paste Position/MoveList"));
-    actPastePosition->setShortcut(QKeySequence("Ctrl+V"));
-
-    window->menuBar()->addMenu(menuPosition);
-
-    // connect signal
-    QObject::connect(actEditPosition,  &QAction::triggered, window, [=]() { QMetaObject::invokeMethod(window, "editPosition"); });
-    QObject::connect(actReverseBoard,  &QAction::triggered, window, [=]() { QMetaObject::invokeMethod(window, "reverseBoard"); });
-    QObject::connect(actCopyPosition,  &QAction::triggered, window, [=]() { QMetaObject::invokeMethod(window, "copyPosition"); });
-    QObject::connect(actCopyMoves,     &QAction::triggered, window, [=]() { QMetaObject::invokeMethod(window, "copyMoveList"); });
-    QObject::connect(actPastePosition, &QAction::triggered, window, [=]() { QMetaObject::invokeMethod(window, "pastePosition"); });
 }
 
-void addPositionActionsToToolBar(QToolBar* toolbar, QWidget* parent)
+void MenuPosition::positionMenus()
 {
-    QAction *actEditPosition  = new QAction(QIcon(":/icons/edit_icon.png"), QObject::tr("Edit Position"), parent);
+    QMenu* menuPosition = new QMenu(tr("Position"), m_mainWindow);
+
+    QAction* actEditPosition =
+        menuPosition->addAction(QIcon(":/icons/edit_icon.png"), tr("Edit Position"));
+    actEditPosition->setShortcut(QKeySequence("Ctrl+E"));
+
+    MenuUtils::addFullWidthSeparator(menuPosition, 2);
+
+    QAction* actReverseBoard =
+        menuPosition->addAction(QIcon(":/icons/reverse_icon.png"), tr("Reverse Position"));
+    actReverseBoard->setShortcut(QKeySequence("Ctrl+R"));
+
+    MenuUtils::addFullWidthSeparator(menuPosition, 2);
+
+    QAction* actCopyPosition =
+        menuPosition->addAction(QIcon(":/icons/copy_icon.png"), tr("Copy Position"));
+    actCopyPosition->setShortcut(QKeySequence("Ctrl+C"));
+
+    QAction* actCopyMoves =
+        menuPosition->addAction(QIcon(":/icons/copy_moves_icon.png"), tr("Copy MoveList"));
+    actCopyMoves->setShortcut(QKeySequence("Ctrl+Shift+C"));
+
+    QAction* actPastePosition =
+        menuPosition->addAction(QIcon(":/icons/paste_icon.png"), tr("Paste Position/MoveList"));
+    actPastePosition->setShortcut(QKeySequence("Ctrl+V"));
+
+    m_mainWindow->menuBar()->addMenu(menuPosition);
+
+    connect(actEditPosition, &QAction::triggered, this, &MenuPosition::editPosition);
+    connect(actReverseBoard, &QAction::triggered, this, &MenuPosition::reverseBoard);
+    connect(actCopyPosition, &QAction::triggered, this, &MenuPosition::copyPosition);
+    connect(actCopyMoves, &QAction::triggered, this, &MenuPosition::copyMoveList);
+    connect(actPastePosition, &QAction::triggered, this, &MenuPosition::pastePosition);
+}
+
+void MenuPosition::addPositionActionsToToolBar(QToolBar* toolbar, QWidget* parent)
+{
+    QAction* actEditPosition =
+        new QAction(QIcon(":/icons/edit_icon.png"), tr("Edit Position"), parent);
     toolbar->addAction(actEditPosition);
     toolbar->addSeparator();
 
-    QAction *actReverseBoard  = new QAction(QIcon(":/icons/reverse_icon.png"), QObject::tr("Reverse Position"), parent);
+    QAction* actReverseBoard =
+        new QAction(QIcon(":/icons/reverse_icon.png"), tr("Reverse Position"), parent);
     toolbar->addAction(actReverseBoard);
     toolbar->addSeparator();
 
-    QAction *actCopyPosition  = new QAction(QIcon(":/icons/copy_icon.png"), QObject::tr("Copy Position"), parent);
+    QAction* actCopyPosition =
+        new QAction(QIcon(":/icons/copy_icon.png"), tr("Copy Position"), parent);
     toolbar->addAction(actCopyPosition);
 
-    QAction *actCopyMoves     = new QAction(QIcon(":/icons/copy_moves_icon.png"), QObject::tr("Copy MoveList"), parent);
+    QAction* actCopyMoves =
+        new QAction(QIcon(":/icons/copy_moves_icon.png"), tr("Copy MoveList"), parent);
     toolbar->addAction(actCopyMoves);
 
-    QAction *actPastePosition = new QAction(QIcon(":/icons/paste_icon.png"), QObject::tr("Paste Position/MoveList"), parent);
+    QAction* actPastePosition =
+        new QAction(QIcon(":/icons/paste_icon.png"), tr("Paste Position/MoveList"), parent);
     toolbar->addAction(actPastePosition);
 
-    QObject::connect(actEditPosition,  &QAction::triggered, parent, [=]() { QMetaObject::invokeMethod(parent, "editPosition"); });
-    QObject::connect(actReverseBoard,  &QAction::triggered, parent, [=]() { QMetaObject::invokeMethod(parent, "reverseBoard"); });
-    QObject::connect(actCopyPosition,  &QAction::triggered, parent, [=]() { QMetaObject::invokeMethod(parent, "copyPosition"); });
-    QObject::connect(actCopyMoves,     &QAction::triggered, parent, [=]() { QMetaObject::invokeMethod(parent, "copyMoveList"); });
-    QObject::connect(actPastePosition, &QAction::triggered, parent, [=]() { QMetaObject::invokeMethod(parent, "pastePosition"); });
+    connect(actEditPosition, &QAction::triggered, this, &MenuPosition::editPosition);
+    connect(actReverseBoard, &QAction::triggered, this, &MenuPosition::reverseBoard);
+    connect(actCopyPosition, &QAction::triggered, this, &MenuPosition::copyPosition);
+    connect(actCopyMoves, &QAction::triggered, this, &MenuPosition::copyMoveList);
+    connect(actPastePosition, &QAction::triggered, this, &MenuPosition::pastePosition);
+}
+
+void MenuPosition::editPosition()
+{
+    QMessageBox::information(m_mainWindow, tr("Edit Position"), tr("Edit chess position."));
+}
+
+void MenuPosition::reverseBoard()
+{
+    if (!m_chessBoard)
+        return;
+    m_chessBoard->reverseBoard();
+    QMessageBox::information(m_mainWindow, tr("Reverse Position"),
+                             tr("The chess position has been rotated."));
+}
+
+void MenuPosition::copyPosition()
+{
+    if (!m_chessBoard)
+        return;
+    QString positionData = m_chessBoard->getPositionData();
+    QClipboard* clipboard = QApplication::clipboard();
+    clipboard->setText(positionData);
+    QMessageBox::information(m_mainWindow, tr("Copy Position"), tr("Chess position copied."));
+}
+
+void MenuPosition::copyMoveList()
+{
+    if (!m_chessBoard)
+        return;
+    QString moveList = m_chessBoard->getMoveList();
+    QClipboard* clipboard = QApplication::clipboard();
+    clipboard->setText(moveList);
+    QMessageBox::information(m_mainWindow, tr("Copy MoveList"), tr("List of moves copied."));
+}
+
+void MenuPosition::pastePosition()
+{
+    if (!m_chessBoard)
+        return;
+    QClipboard* clipboard = QApplication::clipboard();
+    QString clipboardData = clipboard->text();
+
+    if (m_chessBoard->isValidPositionData(clipboardData))
+    {
+        m_chessBoard->setPositionData(clipboardData);
+        QMessageBox::information(m_mainWindow, tr("Paste Position"),
+                                 tr("Chess position has been pasted."));
+    }
+    else if (m_chessBoard->isValidMoveList(clipboardData))
+    {
+        m_chessBoard->setMoveList(clipboardData);
+        QMessageBox::information(m_mainWindow, tr("Paste MoveList"),
+                                 tr("The list of moves has been pasted."));
+    }
+    else
+    {
+        QMessageBox::warning(m_mainWindow, tr("Invalid Data"), tr("Invalid paste data."));
+    }
 }

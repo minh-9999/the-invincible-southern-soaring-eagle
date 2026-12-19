@@ -1,13 +1,15 @@
+﻿// MenuUtils implementation: shared helper for full-width QMenu separators.
 #include "menu_utils.h"
 
-#include <QWidgetAction>
 #include <QFrame>
-#include <QVBoxLayout>
 #include <QLabel>
+#include <QVBoxLayout>
+#include <QWidgetAction>
 
 void MenuUtils::addFullWidthSeparator(QMenu* menu, int height)
 {
-    if (!menu) return;
+    if (!menu)
+        return;
 
     QLabel* separatorLabel = new QLabel(menu);
     separatorLabel->setFixedHeight(height > 0 ? height : 2);
@@ -18,7 +20,3 @@ void MenuUtils::addFullWidthSeparator(QMenu* menu, int height)
     separatorAction->setDefaultWidget(separatorLabel);
     menu->addAction(separatorAction);
 }
-
-
-
-

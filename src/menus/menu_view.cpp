@@ -1,15 +1,13 @@
+﻿// MenuView implementation: toggles visibility of toolbars, status bar, and auxiliary panes.
 #include "menu_view.h"
 #include "menu_utils.h"
 
-#include <QStatusBar>
-#include <QMessageBox>
 #include "../chess/CustomToolBar.h"
+#include <QMessageBox>
+#include <QStatusBar>
 
-
-MenuView::MenuView(QMainWindow* mWindow, QWidget* parent)
-    : QObject(parent), mMainWindow(mWindow)
+MenuView::MenuView(QMainWindow* mWindow, QWidget* parent) : QObject(parent), mMainWindow(mWindow)
 {
-
 }
 
 void MenuView::viewMenus(QMainWindow* window)
@@ -63,14 +61,13 @@ void MenuView::viewMenus(QMainWindow* window)
     connect(moveListAction, &QAction::toggled, this, &MenuView::toggleMoveListWindow);
     connect(engineWindowAction, &QAction::toggled, this, &MenuView::toggleEngineWindow);
     connect(openBookWindowAction, &QAction::toggled, this, &MenuView::toggleOpenBookWindow);
-    connect(secondaryBookWindowAction, &QAction::toggled, this, &MenuView::toggleSecondaryBookWindow);
+    connect(secondaryBookWindowAction, &QAction::toggled, this,
+            &MenuView::toggleSecondaryBookWindow);
     connect(cloudBookWindowAction, &QAction::toggled, this, &MenuView::toggleCloudBookWindow);
     connect(saveSchemeAction, &QAction::triggered, this, &MenuView::saveCurrentScheme);
     connect(deleteSchemeAction, &QAction::triggered, this, &MenuView::deleteScheme);
     connect(restoreDefaultSchemeAction, &QAction::triggered, this, &MenuView::restoreDefaultScheme);
-
 }
-
 
 void MenuView::bindToolBars(CustomToolBar* tbar1, CustomToolBar_2* tbar2)
 {
@@ -92,61 +89,73 @@ void MenuView::toggleToolBar(bool checked)
     }
 }
 
-
 void MenuView::toggleStatusBar(bool checked)
 {
-    if (!mMainWindow) return;
+    if (!mMainWindow)
+        return;
 
-    checked ? mMainWindow->statusBar()->show() :
-            mMainWindow->statusBar()->hide();
+    checked ? mMainWindow->statusBar()->show() : mMainWindow->statusBar()->hide();
 }
 
 void MenuView::toggleMoveListWindow(bool checked)
 {
-    if (checked) {
-        QMessageBox::information(nullptr, tr("MoveList Window"), tr("MoveList panel is not yet implemented."));
+    if (checked)
+    {
+        QMessageBox::information(nullptr, tr("MoveList Window"),
+                                 tr("MoveList panel is not yet implemented."));
     }
 }
 
 void MenuView::toggleEngineWindow(bool checked)
 {
-    if (checked) {
-        QMessageBox::information(nullptr, tr("Engine Window"), tr("Engine panel is not yet implemented."));
+    if (checked)
+    {
+        QMessageBox::information(nullptr, tr("Engine Window"),
+                                 tr("Engine panel is not yet implemented."));
     }
 }
 
 void MenuView::toggleOpenBookWindow(bool checked)
 {
-    if (checked) {
-        QMessageBox::information(nullptr, tr("OpenBook Window"), tr("OpenBook panel is not yet implemented."));
+    if (checked)
+    {
+        QMessageBox::information(nullptr, tr("OpenBook Window"),
+                                 tr("OpenBook panel is not yet implemented."));
     }
 }
 
 void MenuView::toggleSecondaryBookWindow(bool checked)
 {
-    if (checked) {
-        QMessageBox::information(nullptr, tr("SecondaryBook Window"), tr("SecondaryBook panel is not yet implemented."));
+    if (checked)
+    {
+        QMessageBox::information(nullptr, tr("SecondaryBook Window"),
+                                 tr("SecondaryBook panel is not yet implemented."));
     }
 }
 
 void MenuView::toggleCloudBookWindow(bool checked)
 {
-    if (checked) {
-        QMessageBox::information(nullptr, tr("CloudBook Window"), tr("CloudBook panel is not yet implemented."));
+    if (checked)
+    {
+        QMessageBox::information(nullptr, tr("CloudBook Window"),
+                                 tr("CloudBook panel is not yet implemented."));
     }
 }
 
 void MenuView::saveCurrentScheme()
 {
-    QMessageBox::information(nullptr, tr("Window Scheme"), tr("Save Scheme is not yet implemented."));
+    QMessageBox::information(nullptr, tr("Window Scheme"),
+                             tr("Save Scheme is not yet implemented."));
 }
 
 void MenuView::deleteScheme()
 {
-    QMessageBox::information(nullptr, tr("Window Scheme"), tr("Delete Scheme is not yet implemented."));
+    QMessageBox::information(nullptr, tr("Window Scheme"),
+                             tr("Delete Scheme is not yet implemented."));
 }
 
 void MenuView::restoreDefaultScheme()
 {
-    QMessageBox::information(nullptr, tr("Window Scheme"), tr("Restore Default Scheme is not yet implemented."));
+    QMessageBox::information(nullptr, tr("Window Scheme"),
+                             tr("Restore Default Scheme is not yet implemented."));
 }

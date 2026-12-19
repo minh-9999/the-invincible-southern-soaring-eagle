@@ -1,8 +1,10 @@
+﻿// LanguageMenu implementation: manages Language menu selection and runtime QTranslator loading.
 #include "menu_language.h"
 #include <QActionGroup>
+#include <QCoreApplication>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QSettings>
-
 
 LanguageMenu::LanguageMenu(QWidget* parent) : QObject(parent)
 {
@@ -19,7 +21,8 @@ LanguageMenu::LanguageMenu(QWidget* parent) : QObject(parent)
         currentLangCode = "en";
 }
 
-void LanguageMenu::addLanguageOption(QMenu* menu, const QString& name, const QString& code, bool checked)
+void LanguageMenu::addLanguageOption(QMenu* menu, const QString& name, const QString& code,
+                                     bool checked)
 {
     QAction* action = new QAction(name, menu);
     action->setCheckable(true);
@@ -32,7 +35,8 @@ void LanguageMenu::addLanguageOption(QMenu* menu, const QString& name, const QSt
 void LanguageMenu::changeLanguage()
 {
     QAction* action = qobject_cast<QAction*>(sender());
-    if (!action) return;
+    if (!action)
+        return;
 
     currentLangCode = action->data().toString();
     // Remember to go to settings
@@ -40,8 +44,32 @@ void LanguageMenu::changeLanguage()
     settings.setValue("language", currentLangCode);
 
     emit languageChanged(currentLangCode);
+    loadLanguage(currentLangCode);
 }
 
+void LanguageMenu::loadLanguage(const QString& langCode)
+{
+    qApp->removeTranslator(&translator);
+
+    // Try exact locale (e.g. vi_VN) first, then fall back to language code only (e.g. vi).
+    QString qmPath = ":/i18n/translations/chess_" + langCode + ".qm";
+    if (!translator.load(qmPath))
+    {
+        QString langOnly = langCode.section('_', 0, 0);
+        qmPath = ":/i18n/translations/chess_" + langOnly + ".qm";
+
+        if (!translator.load(qmPath))
+        {
+            QMessageBox::warning(nullptr, tr("Language Load Failed"),
+                                 tr("Failed to load translation:\n%1").arg(qmPath));
+            return;
+        }
+    }
+
+    qApp->installTranslator(&translator);
+    QMessageBox::information(nullptr, tr("Language Change"),
+                             tr("Language changed to: %1").arg(langCode));
+}
 
 QString LanguageMenu::currentLanguageCode() const
 {
@@ -50,7 +78,7 @@ QString LanguageMenu::currentLanguageCode() const
 
 void LanguageMenu::languageMenus(QMainWindow* window)
 {
-    QMenu *languageMenu = new QMenu(tr("Language"), window);
+    QMenu* languageMenu = new QMenu(tr("Language"), window);
 
     addLanguageOption(languageMenu, tr("English (Default)"), "en", true);
     addLanguageOption(languageMenu, tr("Vietnamese"), "vi", false);
@@ -62,6 +90,4 @@ void LanguageMenu::languageMenus(QMainWindow* window)
     addLanguageOption(languageMenu, tr("Russian"), "ru", false);
 
     window->menuBar()->addMenu(languageMenu);
-
 }
-

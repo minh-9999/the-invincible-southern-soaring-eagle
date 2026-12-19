@@ -151,6 +151,16 @@
 
 		<file>resources/eagle.jpg</file>
 
+			<!-- Sound effects -->
+		<file>sound/begin.wav</file>
+		<file>sound/check.wav</file>
+		<file>sound/eat.wav</file>
+		<file>sound/end.wav</file>
+		<file>sound/engine.wav</file>
+		<file>sound/move.wav</file>
+		<file>sound/pick.wav</file>
+		<file>sound/undo.wav</file>
+
 		
     </qresource>
 	

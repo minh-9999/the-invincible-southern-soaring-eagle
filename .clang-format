@@ -1,0 +1,45 @@
+# Base style to inherit defaults from (Google, LLVM, Chromium, Mozilla, WebKit, Microsoft)
+BasedOnStyle: LLVM
+
+# Number of spaces per indentation level
+IndentWidth: 4
+
+# Maximum line width before wrapping
+ColumnLimit: 100
+
+# Brace wrapping style: Allman places '{' on a new line for functions, classes, and blocks
+BreakBeforeBraces: Allman
+
+# Disallow short functions on a single line (None, InlineOnly, All)
+AllowShortFunctionsOnASingleLine: None
+
+# Allow short lambdas (such as inline Qt signal/slot callbacks) on a single line
+AllowShortLambdasOnASingleLine: Inline
+
+# Do not automatically infer pointer alignment from existing code
+DerivePointerAlignment: false
+
+# Pointer and reference alignment: Left, Right, Middle (change to Right to match official Qt docs)
+PointerAlignment: Left
+
+# Wrap before ternary operators when breaking lines
+BreakBeforeTernaryOperators: true
+
+# Sort #include directives while preserving empty-line block groupings
+SortIncludes: true
+IncludeBlocks: Preserve
+
+# Wrap/reflow comment blocks to fit within ColumnLimit
+ReflowComments: true
+
+# Qt-specific layout and macro handling
+AccessModifierOffset: -4
+ForEachMacros:
+  - foreach
+  - Q_FOREACH
+  - BOOST_FOREACH
+StatementMacros:
+  - Q_UNUSED
+  - Q_DISABLE_COPY
+  - Q_DISABLE_COPY_MOVE
+  - Q_EMIT

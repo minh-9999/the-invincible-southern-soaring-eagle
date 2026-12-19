@@ -1,22 +1,22 @@
 #ifndef ENGINE_SETTINGS_DIALOG_H
 #define ENGINE_SETTINGS_DIALOG_H
 
-#include <QDialog>
-#include <QTabWidget>
-#include <QTableWidget>
-#include <QPushButton>
-#include <QLineEdit>
-#include <QSpinBox>
+#include <QButtonGroup>
 #include <QCheckBox>
-#include <QGroupBox>
+#include <QComboBox>
+#include <QDialog>
 #include <QFormLayout>
 #include <QGridLayout>
-#include <QVBoxLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QRadioButton>
-#include <QComboBox>
-#include <QButtonGroup>
+#include <QSpinBox>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QVBoxLayout>
 
 /**
  * @brief Dialog for configuring chess engine settings.
@@ -32,84 +32,87 @@ class EngineSettingsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit EngineSettingsDialog(QWidget *parent = nullptr);
+    explicit EngineSettingsDialog(QWidget* parent = nullptr);
     ~EngineSettingsDialog() override = default;
+
+signals:
+    void engineLoaded();
 
 private:
     // --- Main layout ---
-    QVBoxLayout *mainLayout;
-    QTabWidget *tabWidget;
+    QVBoxLayout* mainLayout;
+    QTabWidget* tabWidget;
 
     // Global control buttons
-    QPushButton *okButton;
-    QPushButton *cancelButton;
+    QPushButton* okButton;
+    QPushButton* cancelButton;
 
     // --- TAB 1: ADVANCED CONFIG ---
-    QWidget *thinkConfigTab;
-    QButtonGroup *modeButtonGroup;
-    QRadioButton *timeDepthRadio;
-    QRadioButton *matchTimeRadio;
-    QRadioButton *timeByScoreRadio;
+    QWidget* thinkConfigTab;
+    QButtonGroup* modeButtonGroup;
+    QRadioButton* timeDepthRadio;
+    QRadioButton* matchTimeRadio;
+    QRadioButton* timeByScoreRadio;
 
-    QCheckBox *timeCheck;
-    QSpinBox *timeSpin;
-    QCheckBox *depthCheck;
-    QSpinBox *depthSpin;
+    QCheckBox* timeCheck;
+    QSpinBox* timeSpin;
+    QCheckBox* depthCheck;
+    QSpinBox* depthSpin;
 
-    QSpinBox *allSpin;
-    QSpinBox *stepSpin;
-    QSpinBox *byoSpin;
-    QSpinBox *incSpin;
+    QSpinBox* allSpin;
+    QSpinBox* stepSpin;
+    QSpinBox* byoSpin;
+    QSpinBox* incSpin;
 
-    QTableWidget *scoreTable;
+    QTableWidget* scoreTable;
 
-    QSpinBox *timeoutSpin;
-    QSpinBox *minTimeSpin;
-    QCheckBox *inCheck;
-    QSpinBox *inMovesSpin;
-    QSpinBox *inTimeSpin;
-    QCheckBox *afterCheck;
-    QSpinBox *afterMinuteSpin;
-    QSpinBox *afterTimeSpin;
+    QSpinBox* timeoutSpin;
+    QSpinBox* minTimeSpin;
+    QCheckBox* inCheck;
+    QSpinBox* inMovesSpin;
+    QSpinBox* inTimeSpin;
+    QCheckBox* afterCheck;
+    QSpinBox* afterMinuteSpin;
+    QSpinBox* afterTimeSpin;
 
-    QPushButton *saveItBtn;
-    QPushButton *loadItBtn;
-    QPushButton *deleteItBtn;
-    QPushButton *moveUpBtn;
-    QPushButton *moveDownBtn;
+    QPushButton* saveItBtn;
+    QPushButton* loadItBtn;
+    QPushButton* deleteItBtn;
+    QPushButton* moveUpBtn;
+    QPushButton* moveDownBtn;
 
-    QTableWidget *configListTable;
+    QTableWidget* configListTable;
 
     // --- TAB 2: MANAGE ENGINE ---
-    QWidget *engineManageTab;
-    QTableWidget *engineTable;
-    QPushButton *addButton;
-    QPushButton *editButton;
-    QPushButton *removeButton;
-    QPushButton *upButton;
-    QPushButton *downButton;
+    QWidget* engineManageTab;
+    QTableWidget* engineTable;
+    QPushButton* addButton;
+    QPushButton* editButton;
+    QPushButton* removeButton;
+    QPushButton* upButton;
+    QPushButton* downButton;
 
-    QComboBox *defaultRedEngineCombo;
-    QComboBox *defaultBlackEngineCombo;
+    QComboBox* defaultRedEngineCombo;
+    QComboBox* defaultBlackEngineCombo;
 
     // --- TAB 3: ENGINE PARAMETERS (UCI Options) ---
-    QWidget *engineConfigTab;
-    QSpinBox *hashSizeSpinBox;
-    QSpinBox *threadsSpinBox;
-    QSpinBox *multiPvSpinBox;
-    QSpinBox *contemptSpinBox;
-    QComboBox *priorityComboBox;
-    QCheckBox *ponderCheckBox;
-    QCheckBox *ownBookCheckBox;
-    QPushButton *clearHashButton;
+    QWidget* engineConfigTab;
+    QSpinBox* hashSizeSpinBox;
+    QSpinBox* threadsSpinBox;
+    QSpinBox* multiPvSpinBox;
+    QSpinBox* contemptSpinBox;
+    QComboBox* priorityComboBox;
+    QCheckBox* ponderCheckBox;
+    QCheckBox* ownBookCheckBox;
+    QPushButton* clearHashButton;
 
     // --- TAB 4: MULTI ENGINE ---
-    QWidget *advancedTab;
-    QCheckBox *secondaryScoreCheck;
-    QSpinBox *secondaryScoreSpinBox;
-    QCheckBox *secondaryMultiplierCheck;
-    QSpinBox *secondaryMultiplierSpinBox;
-    QSpinBox *primaryPlusSpinBox;
+    QWidget* advancedTab;
+    QCheckBox* secondaryScoreCheck;
+    QSpinBox* secondaryScoreSpinBox;
+    QCheckBox* secondaryMultiplierCheck;
+    QSpinBox* secondaryMultiplierSpinBox;
+    QSpinBox* primaryPlusSpinBox;
 
     // Interface build methods
     void setupUI();
@@ -124,7 +127,7 @@ private:
     QString getGreenGroupStyle() const;
 
     // Helper: swaps two adjacent rows in a QTableWidget.
-    void swapTableRows(QTableWidget *table, int row1, int row2);
+    void swapTableRows(QTableWidget* table, int row1, int row2);
 
 private slots:
     void onAddEngine();

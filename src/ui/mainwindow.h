@@ -2,131 +2,78 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include "../chess/ChessBoardWidget.h"
+#include <QResizeEvent>
+
 #include "../chess/BackgroundWidget.h"
-#include "../game/game_state.h"
+#include "../chess/ChessBoardWidget.h"
 #include "../menus/menu_engine.h"
 #include "../menus/menu_settings.h"
 #include "../menus/menu_view.h"
 
-#include <memory>
-
-#include <QResizeEvent>
-#include <QLabel>
-#include <QTranslator>
-#include <QSettings>
+class MenuFile;
+class MenuPosition;
+class MenuMove;
+class MenuHelp;
+class LanguageMenu;
 
 QT_BEGIN_NAMESPACE
 namespace Ui
 {
-    class MainWindow;
+class MainWindow;
 }
 QT_END_NAMESPACE
 
-
-class ResizeHandler : public QObject {
-    Q_OBJECT
-
-public:
-    ResizeHandler(const QPixmap &pixmap, QLabel *label)
-        : originalPixmap(pixmap), imageLabel(label) {}
-
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (event->type() == QEvent::Resize) {
-            auto *resizeEvent = static_cast<QResizeEvent *>(event);
-            QSize targetSize = resizeEvent->size() - QSize(40, 100);
-            QPixmap scaled = originalPixmap.scaled(targetSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-            imageLabel->setPixmap(scaled);
-        }
-        return QObject::eventFilter(watched, event);
-    }
-
-private:
-    QPixmap originalPixmap;
-    QLabel *imageLabel;
-};
-
+/**
+ * @brief Top-level application window assembling the board, clock, menus, and toolbars.
+ *
+ * Delegates domain logic to dedicated menu controllers (MenuFile, MenuPosition,
+ * MenuMove, MenuEngine, MenuSettings, MenuHelp, and LanguageMenu).
+ */
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
-    ~MainWindow();
+    /**
+     * @brief Constructs the main window and initializes all child widgets and controllers.
+     * @param parent Optional parent widget.
+     */
+    explicit MainWindow(QWidget* parent = nullptr);
 
-private:
-    Ui::MainWindow *ui;
-
-    ChessBoardWidget* chessBoard;
-    BackgroundWidget* background;
-    ClockWidget *clockWidget;
-
-    QString currentFileName;
-
-    GameState game;
-    QTimer* playbackTimer;
-
-    MenuEngine* menuEngine;
-    MenuSettings *menuSettings;
-
-    QTranslator translator;
-    QString currentLangCode;
-
-    // Recent Files
-    QMenu* recentFilesMenu;
-    QList<QAction*> recentFileActions;
-    QStringList recentFiles;
-    enum { MaxRecentFiles = 10 };
-    void updateRecentFiles();
-    void addRecentFile(const QString& fileName);
-
-    void retranslateUi();
-
-    void resizeEvent(QResizeEvent *event);
-
-    void playBeginSound();
-
-private slots:
-
-    // void showContextMenu(const QPoint &pos);
-    void setPieceSize(ChessBoardWidget::PieceSize size);
-
-    // File operations
-    void newGame();
-    void openGame();
-    void openRecentFile();
-    void saveGame();
-    void saveGameAs();
-    // Game info
-    void showGameProperties();
-
-    // Position operations
-    void editPosition();
-    void reverseBoard();
-    void copyPosition();
-    void copyMoveList();
-    void pastePosition();
-
-    // Help operations
-    void Help();
-    void About();
-
-
+    /** @brief Destroys the main window and frees the UI object. */
+    ~MainWindow() override;
 
 public slots:
-    void goToFirst();
-    void goToLast();
-    void stepBack();
-    void stepForward();
-    void togglePlayback();
-    void undoMove();
-
-    void updateBoardUI();
-
-
-    // Language operations
+    /**
+     * @brief Forwards a language load request to the LanguageMenu controller.
+     * @param langCode Locale code such as "en" or "vi_VN".
+     */
     void loadLanguage(const QString& langCode);
+
+protected:
+    /**
+     * @brief Keeps the clock widget size synchronized when the window is resized.
+     * @param event Resize event data.
+     */
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    Ui::MainWindow* ui = nullptr;
+
+    ChessBoardWidget* chessBoard = nullptr;
+    BackgroundWidget* background = nullptr;
+    ClockWidget* clockWidget = nullptr;
+
+    MenuFile* menuFile = nullptr;
+    MenuPosition* menuPosition = nullptr;
+    MenuMove* menuMove = nullptr;
+    MenuEngine* menuEngine = nullptr;
+    MenuSettings* menuSettings = nullptr;
+    MenuHelp* menuHelp = nullptr;
+    LanguageMenu* menuLanguage = nullptr;
+
+    /** @brief Requests the opening ("begin") sound via MenuSettings. */
+    void playBeginSound();
 };
+
 #endif // MAINWINDOW_H

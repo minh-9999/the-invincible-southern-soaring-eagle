@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(chess VERSION 0.1 LANGUAGES CXX)
+project(The-Invincible-Southern-Soaring-Eagle VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -30,6 +30,8 @@ set(
     CHESS_SOURCES
     src/chess/ChessBoardWidget.cpp
     src/chess/ChessBoardWidget.h
+    src/chess/BoardGridDetector.cpp
+    src/chess/BoardGridDetector.h
     src/chess/Piece.h
     src/chess/PieceLoader.cpp
     src/chess/PieceLoader.h

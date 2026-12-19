@@ -1,10 +1,10 @@
+﻿// CustomToolBar_2 implementation: secondary toolbar for connection and book actions.
 #include "CustomToolBar_2.h"
 #include "menu_connection.h"
 
 #include <QComboBox>
 
-
-CustomToolBar_2::CustomToolBar_2(CustomToolBar *custom, QWidget *parent)
+CustomToolBar_2::CustomToolBar_2(CustomToolBar* custom, QWidget* parent)
     : QToolBar(parent), c1(custom)
 {
     setMovable(true);
@@ -15,7 +15,7 @@ CustomToolBar_2::CustomToolBar_2(CustomToolBar *custom, QWidget *parent)
         c1->addSpacer(this, 10);
 
     // Create combo box
-    QComboBox *siteSelector = new QComboBox(this);
+    QComboBox* siteSelector = new QComboBox(this);
     siteSelector->addItem("天天象棋 - xiangqi.qq.com");
     siteSelector->addItem("ZIGA");
     siteSelector->addItem("PlayOK");
@@ -31,7 +31,7 @@ CustomToolBar_2::CustomToolBar_2(CustomToolBar *custom, QWidget *parent)
     if (c1)
         c1->addSpacer(this, 4);
 
-    MenuConnection *connMenu = new MenuConnection(parent);
+    MenuConnection* connMenu = new MenuConnection(parent);
     connMenu->addConnectActionsToToolBar(this, parent);
 
     if (c1)

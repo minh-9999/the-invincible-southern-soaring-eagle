@@ -1,22 +1,30 @@
+// Application entry point: initializes logging, font scaling, translations, and MainWindow.
 #include "dialogs/engine_settings_dialog.h"
 #include "mainwindow.h"
 #include "utils/logger.h"
 
 #include <QApplication>
-#include <QLocale>
 #include <QFont>
+#include <QLocale>
+#include <QSettings>
+#include <QTranslator>
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 {
     QApplication::setAttribute(Qt::AA_DontShowIconsInMenus, false);
     QApplication a(argc, argv);
 
     QFont defaultFont = QApplication::font();
-    if (defaultFont.pointSize() > 0) {
+    if (defaultFont.pointSize() > 0)
+    {
         defaultFont.setPointSize(defaultFont.pointSize() + 2);
-    } else if (defaultFont.pixelSize() > 0) {
+    }
+    else if (defaultFont.pixelSize() > 0)
+    {
         defaultFont.setPixelSize(defaultFont.pixelSize() + 2);
-    } else {
+    }
+    else
+    {
         defaultFont.setPointSize(11);
     }
     QApplication::setFont(defaultFont);
@@ -26,11 +34,11 @@ int main(int argc, char *argv[])
 
     QTranslator translator;
     const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages)
+    for (const QString& locale : uiLanguages)
     {
-        QString lang = QLocale(locale).name();       // "vi_VN"
-        lang = lang.section('_', 0, 0);              // only need "vi"
-        const QString baseName = "chess_" + lang;    // "chess_vi"
+        QString lang = QLocale(locale).name();    // "vi_VN"
+        lang = lang.section('_', 0, 0);           // only need "vi"
+        const QString baseName = "chess_" + lang; // "chess_vi"
 
         if (translator.load(":/i18n/" + baseName + ".qm"))
         {

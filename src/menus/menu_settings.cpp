@@ -1,54 +1,71 @@
+﻿// MenuSettings implementation: manages preferences, clock visibility, and preloaded sound effects.
 #include "menu_settings.h"
-#include "../chess/ChessBoardWidget.h"
 #include "../chess/BackgroundWidget.h"
+#include "../chess/ChessBoardWidget.h"
 #include "menu_utils.h"
 
-#include <QFileDialog>
 #include <QDir>
+#include <QFileDialog>
 #include <QInputDialog>
 #include <QMenuBar>
 
-#include <QDebug>
 #include <QCoreApplication>
-#include <QTimer>
+#include <QDebug>
 #include <QMessageBox>
+#include <QSettings>
+#include <QTimer>
 
-
-MenuSettings::MenuSettings(ChessBoardWidget *chessBoard, BackgroundWidget *backgroundWidget, ClockWidget* clock)
-    :  QObject(), m_chessBoard(chessBoard), m_backgroundWidget(backgroundWidget)
+MenuSettings::MenuSettings(ChessBoardWidget* chessBoard, BackgroundWidget* backgroundWidget,
+                           ClockWidget* clock)
+    : QObject(), m_chessBoard(chessBoard), m_backgroundWidget(backgroundWidget)
 {
-    // clockWidget = new ClockWidget(m_backgroundWidget); // put clock widget in background
+    QSettings settings("XiangqiApp", "Preferences");
+    enableSound = settings.value("settings/enableSound", true).toBool();
+    showClock = settings.value("settings/showClock", false).toBool();
+    winTop = settings.value("settings/winTop", false).toBool();
+
     if (clock)
     {
         clockWidget = clock;
-        clockWidget->hide(); // default hidden
+        clockWidget->setVisible(showClock);
     }
     else
     {
-        QMessageBox::warning(nullptr,
-                             tr("Warning"),
+        QMessageBox::warning(nullptr, tr("Warning"),
                              tr("Warning: ClockWidget is null in MenuSettings!"));
     }
 
+    if (m_backgroundWidget && m_backgroundWidget->showClockAction)
+    {
+        m_backgroundWidget->showClockAction->setChecked(showClock);
+        connect(m_backgroundWidget, &BackgroundWidget::showClockToggled, this,
+                &MenuSettings::setShowClock);
+    }
+
+    if (enableSound)
+    {
+        loadSounds();
+    }
 }
 
-void MenuSettings::settingsMenus(QMainWindow* window, ChessBoardWidget* boardWidget, BackgroundWidget *backgroundWidget)
+void MenuSettings::settingsMenus(QMainWindow* window, ChessBoardWidget* boardWidget,
+                                 BackgroundWidget* backgroundWidget)
 {
-    QMenu *menuSettings = new QMenu("Settings", window);
+    QMenu* menuSettings = new QMenu("Settings", window);
 
     // Reuse toggle actions from boardWidget (arrows, coordinates)
     menuSettings->addAction(boardWidget->toggleArrowAct);
     menuSettings->addAction(boardWidget->toggleCoordinateAct);
 
-    QAction *toggleSoundAct = menuSettings->addAction(tr("Enable Sound"));
+    QAction* toggleSoundAct = menuSettings->addAction(tr("Enable Sound"));
     toggleSoundAct->setCheckable(true);
     toggleSoundAct->setChecked(enableSound);
 
-    QAction *toggleClockAct = menuSettings->addAction(tr("Show Clock"));
+    QAction* toggleClockAct = menuSettings->addAction(tr("Show Clock"));
     toggleClockAct->setCheckable(true);
     toggleClockAct->setChecked(showClock);
 
-    QAction *toggleWinTopAct = menuSettings->addAction(tr("Window Topmost"));
+    QAction* toggleWinTopAct = menuSettings->addAction(tr("Window Topmost"));
     toggleWinTopAct->setCheckable(true);
     toggleWinTopAct->setChecked(winTop);
 
@@ -61,9 +78,13 @@ void MenuSettings::settingsMenus(QMainWindow* window, ChessBoardWidget* boardWid
     // menuSettings->addSeparator();
     MenuUtils::addFullWidthSeparator(menuSettings, 2);
 
-    // Reuse background toggle and change actions from BackgroundWidget
+    // Reuse background toggle, change, and mode submenu from BackgroundWidget
     menuSettings->addAction(backgroundWidget->toggleBackgroundAction);
     menuSettings->addAction(backgroundWidget->changeBackgroundAction);
+    if (backgroundWidget->backgroundModeMenu)
+    {
+        menuSettings->addMenu(backgroundWidget->backgroundModeMenu);
+    }
 
     // Reuse custom theme menu from ChessBoardWidget
     menuSettings->addMenu(boardWidget->customThemeMenu);
@@ -71,102 +92,126 @@ void MenuSettings::settingsMenus(QMainWindow* window, ChessBoardWidget* boardWid
     boardWidget->PieceSetMenu();
     menuSettings->addMenu(boardWidget->m_pieceSetMenu);
 
-    QAction *otherSettings  = menuSettings->addAction(QIcon(":/icons/other_settings_icon.png"), tr("Other Settings"));
-    otherSettings ->setShortcut(QKeySequence("Ctrl+R"));
+    QAction* otherSettings =
+        menuSettings->addAction(QIcon(":/icons/other_settings_icon.png"), tr("Other Settings"));
+    otherSettings->setShortcut(QKeySequence("Ctrl+R"));
 
     window->menuBar()->addMenu(menuSettings);
 
     connect(toggleSoundAct, &QAction::toggled, this, &MenuSettings::setEnableSound);
     connect(toggleClockAct, &QAction::toggled, this, &MenuSettings::setShowClock);
+    if (backgroundWidget->showClockAction)
+    {
+        connect(backgroundWidget, &BackgroundWidget::showClockToggled, toggleClockAct,
+                [toggleClockAct](bool checked)
+                {
+                    if (toggleClockAct->isChecked() != checked)
+                    {
+                        toggleClockAct->setChecked(checked);
+                    }
+                });
+    }
     connect(toggleWinTopAct, &QAction::toggled, this, &MenuSettings::setWindowTopmost);
     connect(otherSettings, &QAction::triggered, this, &MenuSettings::showOtherSettings);
 }
 
-
 void MenuSettings::setupClockGeometry()
 {
-    if (!clockWidget || !m_chessBoard)
+    if (!clockWidget)
         return;
 
-    QRect boardRect = m_chessBoard->getBoardDisplayRect();
-
-    int marginTop = 10;
-    int clockHeight = 60;
-
-    // Clock will be under the board
-    int clockX = boardRect.left();
-    int clockY = boardRect.bottom() + marginTop;
-    int clockWidth = boardRect.width();
-
-    clockWidget->setGeometry(clockX, clockY, clockWidth, clockHeight);
+    // ClockWidget is managed by MainWindow's QVBoxLayout with fixed compact size
+    // so it never stretches to fill remaining space when board size changes.
+    clockWidget->setFixedSize(clockWidget->sizeHint());
 }
 
-
-void MenuSettings::setEnableSound(bool enabled)
+void MenuSettings::loadSounds()
 {
-    enableSound = enabled;
-    QMessageBox::information(nullptr,
-                             tr("Settings"),
-                             tr("Sound has been %1.").arg(enabled ? tr("enabled") : tr("disabled")));
+    qDeleteAll(soundEffects);
+    soundEffects.clear();
+    qDeleteAll(mediaPlayers);
+    mediaPlayers.clear();
 
-    if (!enabled)
+    const QString soundDirPath = QCoreApplication::applicationDirPath() + "/sound";
+    const QDir soundDir(soundDirPath);
+
+    // Load from local sound/ directory first (allows user customization),
+    // falling back to embedded Qt resources (qrc:/sound/*.wav).
+    const QStringList knownSounds = {"begin", "pick", "move",   "eat",
+                                     "check", "end",  "engine", "undo"};
+
+    QMap<QString, QUrl> sources;
+    for (const QString& name : knownSounds)
     {
-        qDeleteAll(soundEffects);
-        soundEffects.clear();
-        return;
+        const QString fileName = name + ".wav";
+        const QString localPath = soundDir.filePath(fileName);
+        if (QFile::exists(localPath))
+        {
+            sources[name] = QUrl::fromLocalFile(localPath);
+        }
+        else
+        {
+            sources[name] = QUrl(QStringLiteral("qrc:/sound/") + fileName);
+        }
     }
 
-    QString soundDirPath = QCoreApplication::applicationDirPath() + "/sound";
-    QDir soundDir(soundDirPath);
-
-    if (!soundDir.exists())
+    // Also include any extra .wav files dropped into the local sound/ folder
+    if (soundDir.exists())
     {
-        QMessageBox::warning(nullptr,
-                             tr("Sound Error"),
-                             tr("Sound directory does not exist:\n%1").arg(soundDirPath));
-        return;
+        const QStringList extraFiles = soundDir.entryList(QStringList() << "*.wav", QDir::Files);
+        for (const QString& fileName : extraFiles)
+        {
+            const QString name = fileName.section('.', 0, 0);
+            if (!sources.contains(name))
+            {
+                sources[name] = QUrl::fromLocalFile(soundDir.filePath(fileName));
+            }
+        }
     }
 
-    QStringList soundFiles = soundDir.entryList(QStringList() << "*.wav", QDir::Files);
-
-    for (int i = 0; i < soundFiles.size(); ++i)
+    for (auto it = sources.cbegin(); it != sources.cend(); ++it)
     {
-        const QString &fileName = soundFiles.at(i);
-
-        QString soundName = fileName.section('.', 0, 0);
-        QString fullPath = soundDirPath + "/" + fileName;
+        const QString& soundName = it.key();
+        const QUrl& url = it.value();
 
         QSoundEffect* effect = new QSoundEffect(this);
-        effect->setSource(QUrl::fromLocalFile(fullPath));
-        // effect->setVolume(0.9);
+        effect->setSource(url);
+        effect->setVolume(0.9f);
 
         if (effect->status() == QSoundEffect::Error)
         {
-            qWarning() << "[Sound] QSoundEffect cannot decode" << fileName << ", fallback to QMediaPlayer";
+            qWarning() << "[Sound] QSoundEffect cannot decode" << soundName
+                       << ", fallback to QMediaPlayer";
             delete effect;
 
             QMediaPlayer* mPlayer = new QMediaPlayer(this);
-            mPlayer->setSource(QUrl::fromLocalFile(fullPath));
-            // soundEffects[soundName] = mediaPlayer;
+            mPlayer->setSource(url);
             mediaPlayers[soundName] = mPlayer;
         }
         else
         {
             soundEffects[soundName] = effect;
-            qDebug() << "[Sound] Loaded:" << soundName << "from" << fileName;
+            qDebug() << "[Sound] Loaded:" << soundName << "from" << url;
         }
     }
+}
 
-    // Play "begin.wav" as soon as the sound is turned on
-    if (soundEffects.contains("begin"))
+void MenuSettings::setEnableSound(bool enabled)
+{
+    enableSound = enabled;
+    QSettings("XiangqiApp", "Preferences").setValue("settings/enableSound", enabled);
+
+    if (!enabled)
     {
-        soundEffects["begin"]->play();
-        qDebug() << "[Sound] Played: begin";
+        qDeleteAll(soundEffects);
+        soundEffects.clear();
+        qDeleteAll(mediaPlayers);
+        mediaPlayers.clear();
+        return;
     }
-    else
-    {
-        qWarning() << "[Sound] begin.wav not loaded!";
-    }
+
+    loadSounds();
+    playSound("begin");
 }
 
 void MenuSettings::playSound(const QString& soundName)
@@ -176,38 +221,52 @@ void MenuSettings::playSound(const QString& soundName)
 
     if (soundEffects.contains(soundName))
     {
-        soundEffects[soundName]->play();
+        QSoundEffect* effect = soundEffects[soundName];
+        if (effect->isPlaying())
+        {
+            effect->stop();
+        }
+        effect->play();
         qDebug() << "[Sound] Played (QSoundEffect):" << soundName;
     }
     else if (mediaPlayers.contains(soundName))
     {
-        mediaPlayers[soundName]->play();
+        QMediaPlayer* player = mediaPlayers[soundName];
+        player->setPosition(0);
+        player->play();
         qDebug() << "[Sound] Played (QMediaPlayer):" << soundName;
     }
     else
     {
-        // qWarning() << "[Sound] Not found:" << soundName;
-        QMessageBox::warning(nullptr,
-                             tr("Sound Not Found"),
-                             tr("Sound not found: %1").arg(soundName));
+        qWarning() << "[Sound] Not found:" << soundName;
     }
 }
-
 
 void MenuSettings::setShowClock(bool enabled)
 {
     showClock = enabled;
+    QSettings("XiangqiApp", "Preferences").setValue("settings/showClock", enabled);
     qDebug() << "[Settings] Clock" << (enabled ? "shown" : "hidden");
 
-    enabled ? clockWidget->show() : clockWidget->hide();
+    if (clockWidget)
+    {
+        enabled ? clockWidget->show() : clockWidget->hide();
+    }
+    if (m_backgroundWidget && m_backgroundWidget->showClockAction &&
+        m_backgroundWidget->showClockAction->isChecked() != enabled)
+    {
+        m_backgroundWidget->showClockAction->setChecked(enabled);
+    }
 }
 
 void MenuSettings::setWindowTopmost(bool enabled)
 {
-    // qDebug() << "[Settings] Window topmost" << (enabled ? "enabled" : "disabled");
-    QMessageBox::information(nullptr, tr("Window Topmost"), tr("Window topmost %1").arg(enabled?tr("enabled") : tr("disabled")));
+    winTop = enabled;
+    QSettings("XiangqiApp", "Preferences").setValue("settings/winTop", enabled);
+    QMessageBox::information(nullptr, tr("Window Topmost"),
+                             tr("Window topmost %1").arg(enabled ? tr("enabled") : tr("disabled")));
 
-    auto mainWindow = qobject_cast<QMainWindow *>(parent());
+    auto mainWindow = qobject_cast<QMainWindow*>(parent());
     if (!mainWindow)
         return;
 
@@ -229,16 +288,14 @@ void MenuSettings::showOtherSettings()
 
 void MenuSettings::onLoadCustomBoard()
 {
-    if (!m_chessBoard) return;
-    
+    if (!m_chessBoard)
+        return;
+
     QString dir = QCoreApplication::applicationDirPath();
-    QString fileName = QFileDialog::getOpenFileName(
-        nullptr,
-        tr("Select Custom Board Image"),
-        dir,
-        tr("Images (*.png *.jpg *.jpeg *.bmp);;All Files (*)")
-    );
-    
+    QString fileName =
+        QFileDialog::getOpenFileName(nullptr, tr("Select Custom Board Image"), dir,
+                                     tr("Images (*.png *.jpg *.jpeg *.bmp);;All Files (*)"));
+
     if (!fileName.isEmpty())
     {
         m_chessBoard->loadCustomBoard(fileName);
@@ -247,16 +304,14 @@ void MenuSettings::onLoadCustomBoard()
 
 void MenuSettings::onLoadCustomPieces()
 {
-    if (!m_chessBoard) return;
-    
+    if (!m_chessBoard)
+        return;
+
     QString dir = QCoreApplication::applicationDirPath();
     QString folderPath = QFileDialog::getExistingDirectory(
-        nullptr,
-        tr("Select Custom Pieces Directory"),
-        dir,
-        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks
-    );
-    
+        nullptr, tr("Select Custom Pieces Directory"), dir,
+        QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+
     if (!folderPath.isEmpty())
     {
         m_chessBoard->loadCustomPieces(folderPath);
@@ -265,6 +320,7 @@ void MenuSettings::onLoadCustomPieces()
 
 void MenuSettings::onResetCustomTheme()
 {
-    if (!m_chessBoard) return;
+    if (!m_chessBoard)
+        return;
     m_chessBoard->resetCustomTheme();
 }

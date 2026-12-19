@@ -1,3 +1,4 @@
+﻿// GameState implementation: stores move history and supports undo and replay navigation.
 #include "game_state.h"
 #include <QDebug>
 
@@ -23,7 +24,6 @@ void GameState::undoLastMove()
 {
     if (current > 0)
         current--;
-
 }
 
 void GameState::applyMove(int index)
@@ -58,8 +58,17 @@ void GameState::stepForward()
         applyMove(current + 1);
 }
 
-int GameState::currentIndex() const { return current; }
+int GameState::currentIndex() const
+{
+    return current;
+}
 
-int GameState::moveCount() const { return moves.size(); }
+int GameState::moveCount() const
+{
+    return moves.size();
+}
 
-const QVector<Move>& GameState::getMoveList() const { return moves; }
+const QVector<Move>& GameState::getMoveList() const
+{
+    return moves;
+}
