@@ -11,6 +11,7 @@ A modern, cross-platform Chinese Chess (Xiangqi) game with sleek UI, player time
 ---
 
 ## ✨ Features
+
 - 🤖 Language: C++
 - 🧠 Real-time player timers with visual feedback
 - 🎨 Intuitive UI with styled labels and custom board
@@ -98,7 +99,7 @@ Want to join? Contributions are welcome! Just fork, create a branch, and PR:
 git checkout -b feature-yourFeature
 ```
 
-Issues, ideas, and optimization tricks are welcome in the: https://github.com/minh-9999/the-invincible-southern-soaring-eagle/issues 
+Issues, ideas, and optimization tricks are welcome in the: https://github.com/minh-9999/the-invincible-southern-soaring-eagle/issues
 
 ---
 
@@ -110,13 +111,12 @@ You are free to use, modify, and distribute this software, but any distributed m
 
 For more details, see the [LICENSE](./LICENSE) file or visit the [GNU GPLv3 official page](https://www.gnu.org/licenses/gpl-3.0.en.html).
 
-
 ---
 
 ## 🧧 Author
-  
+
 The Invincible Southern Soaring Eagle is developed by [Minh] - a code enthusiast, chess enthusiast, and always aiming for smoothness in every line of code like every move on the chessboard.
- 
+
 ## 📞 Contact
 
 For any questions, suggestions, or collaboration opportunities, feel free to reach out:
