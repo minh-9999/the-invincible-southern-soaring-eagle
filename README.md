@@ -4,7 +4,9 @@ A modern, cross-platform Chinese Chess (Xiangqi) game with sleek UI, player time
 
 ![Screenshot](https://www.birdlife.org/wp-content/uploads/2021/06/Eagle-in-flight-Richard-Lee-Unsplash-1-edited-scaled.jpg)
 
-![UI](resources/ui.png)
+## 🖼️ UI Preview
+
+![UI Preview](resources/UI.png)
 
 ---
 
