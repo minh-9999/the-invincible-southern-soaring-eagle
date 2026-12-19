@@ -153,9 +153,15 @@ else()
     qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
 endif()
 
-
 target_include_directories(chess PRIVATE
     "${CMAKE_BINARY_DIR}/chess_autogen/include"
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/chess
+    ${CMAKE_SOURCE_DIR}/src/menus
+    ${CMAKE_SOURCE_DIR}/src/ui
+    ${CMAKE_SOURCE_DIR}/src/game
+    ${CMAKE_SOURCE_DIR}/src/dialogs
+    ${CMAKE_SOURCE_DIR}/src/utils
 )
 
 target_link_libraries(

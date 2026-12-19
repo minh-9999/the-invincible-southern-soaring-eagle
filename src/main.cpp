@@ -47,6 +47,7 @@ int main(int argc, char* argv[])
         }
     }
 
+
     MainWindow w;
 
     // Load default language from system or QSettings
