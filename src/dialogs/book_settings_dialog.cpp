@@ -1,5 +1,6 @@
-﻿// BookSettingsDialog implementation: configures local and cloud opening books via QSettings.
+// BookSettingsDialog implementation: configures local and cloud opening books via QSettings.
 #include "book_settings_dialog.h"
+#include "../utils/LastUsedDirectory.h"
 #include <QComboBox>
 #include <QDebug>
 #include <QFileDialog>
@@ -17,7 +18,7 @@
 BookSettingsDialog::BookSettingsDialog(QWidget* parent) : QDialog(parent)
 {
     setWindowFlags(Qt::Window | Qt::WindowCloseButtonHint | Qt::WindowMinMaxButtonsHint);
-    setWindowTitle(tr("OpenBook Settings"));
+    setWindowTitle(tr("Book Settings ..."));
     resize(700, 600);
 
     setupUi();
@@ -62,25 +63,66 @@ void BookSettingsDialog::setupUi()
     manageGroupBox->setStyleSheet(greenStyle);
     QVBoxLayout* manageLayout = new QVBoxLayout(manageGroupBox);
 
-    // Toolbar inside manage
-    QToolBar* manageToolbar = new QToolBar(manageGroupBox);
-    manageToolbar->setIconSize(QSize(24, 24));
+    // Icon-only toolbar with thick separators (including a leading separator) and hover tooltips
+    QToolBar* manageToolBar = new QToolBar(manageGroupBox);
+    manageToolBar->setIconSize(QSize(24, 24));
+    manageToolBar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+    manageToolBar->setStyleSheet(
+        "QToolBar::separator { background-color: #a0a0a0; width: 4px; margin: 2px 4px; }");
 
-    QAction* addAct = manageToolbar->addAction(QIcon(":/icons/add_icon.png"), tr("Add"));
-    QAction* editAct = manageToolbar->addAction(QIcon(":/icons/edit_icon.png"), tr("Edit"));
-    QAction* removeAct = manageToolbar->addAction(QIcon(":/icons/delete_icon.png"), tr("Remove"));
-    manageToolbar->addSeparator();
-    QAction* moveUpAct = manageToolbar->addAction(QIcon(":/icons/move_up_icon.png"), tr("Move Up"));
-    QAction* moveDownAct =
-        manageToolbar->addAction(QIcon(":/icons/move_down_icon.png"), tr("Move Down"));
+    auto addToolbarBtn = [manageToolBar](const QString& iconPath, const QString& title) -> QAction*
+    {
+        QAction* act = manageToolBar->addAction(QIcon(iconPath), title);
+        act->setToolTip(title);
+        return act;
+    };
+
+    manageToolBar->addSeparator();
+    QAction* addAct = addToolbarBtn(":/icons/engine_add.png", tr("Add"));
+    manageToolBar->addSeparator();
+    QAction* editAct = addToolbarBtn(":/icons/edit_engine.png", tr("Edit"));
+    manageToolBar->addSeparator();
+    QAction* removeAct = addToolbarBtn(":/icons/engine_delete.png", tr("Delete"));
+    manageToolBar->addSeparator();
+    QAction* moveUpAct = addToolbarBtn(":/icons/move_up.png", tr("Move Up"));
+    manageToolBar->addSeparator();
+    QAction* moveDownAct = addToolbarBtn(":/icons/move_down.png", tr("Move Down"));
+    manageToolBar->addSeparator();
+    QAction* newEmptyAct = addToolbarBtn(":/icons/new.png", tr("New Empty Book"));
+    manageToolBar->addSeparator();
+    QAction* exportObkAct = addToolbarBtn(":/icons/export.png", tr("Export to OBK Format"));
+    manageToolBar->addSeparator();
+    QAction* exportXqbAct = addToolbarBtn(":/icons/export_xqb.png", tr("Export to XQB Format"));
+    manageToolBar->addSeparator();
+
+    exportObkAct->setEnabled(false);
+    exportXqbAct->setEnabled(false);
 
     connect(addAct, &QAction::triggered, this, &BookSettingsDialog::onAddBook);
     connect(editAct, &QAction::triggered, this, &BookSettingsDialog::onEditBook);
     connect(removeAct, &QAction::triggered, this, &BookSettingsDialog::onRemoveBook);
     connect(moveUpAct, &QAction::triggered, this, &BookSettingsDialog::onMoveUpBook);
     connect(moveDownAct, &QAction::triggered, this, &BookSettingsDialog::onMoveDownBook);
+    connect(newEmptyAct, &QAction::triggered, this, &BookSettingsDialog::onNewEmptyBook);
+    connect(exportObkAct, &QAction::triggered, this,
+            [this]()
+            {
+                QMessageBox::information(this, tr("Export to OBK Format"),
+                                         tr("Export selected book to OBK format."));
+            });
+    connect(exportXqbAct, &QAction::triggered, this,
+            [this]()
+            {
+                QMessageBox::information(this, tr("Export to XQB Format"),
+                                         tr("Export selected book to XQB format."));
+            });
 
-    manageLayout->addWidget(manageToolbar);
+    QHBoxLayout* manageToolbarRow = new QHBoxLayout();
+    // Indent only the toolbar; the table below retains the group's normal margin.
+    const int groupLeftMargin = manageLayout->contentsMargins().left();
+    manageToolbarRow->setContentsMargins(groupLeftMargin * 7, 0, 0, 0);
+    manageToolbarRow->addWidget(manageToolBar);
+    manageLayout->addLayout(manageToolbarRow);
 
     // Table
     bookTable = new QTableWidget(0, 3, manageGroupBox);
@@ -90,16 +132,50 @@ void BookSettingsDialog::setupUi()
     bookTable->setSelectionMode(QAbstractItemView::SingleSelection);
     manageLayout->addWidget(bookTable);
 
+    // Enable export buttons only when the selected book uses a different format
+    auto updateExportButtons = [this, exportObkAct, exportXqbAct]()
+    {
+        const int row = bookTable->currentRow();
+        if (row < 0)
+        {
+            exportObkAct->setEnabled(false);
+            exportXqbAct->setEnabled(false);
+            return;
+        }
+        const QTableWidgetItem* pathItem = bookTable->item(row, 2);
+        const QString filePath = pathItem ? pathItem->text().trimmed() : QString();
+        if (filePath.isEmpty())
+        {
+            exportObkAct->setEnabled(false);
+            exportXqbAct->setEnabled(false);
+            return;
+        }
+        exportObkAct->setEnabled(!filePath.endsWith(".obk", Qt::CaseInsensitive));
+        exportXqbAct->setEnabled(!filePath.endsWith(".xqb", Qt::CaseInsensitive));
+    };
+    connect(bookTable, &QTableWidget::itemSelectionChanged, this, updateExportButtons);
+
     localBookLayout->addWidget(manageGroupBox);
 
     // GroupBox: LocalBook Config
     QGroupBox* configGroupBox = new QGroupBox(tr("LocalBook Config"), localBookTab);
     configGroupBox->setStyleSheet(greenStyle);
     QHBoxLayout* configLayout = new QHBoxLayout(configGroupBox);
+    configLayout->setContentsMargins(24, 10, 24, 12);
+    // Separate the two orange groups horizontally inside LocalBook Config.
+    configLayout->setSpacing(56);
+
+    QString orangeStyle =
+        "QGroupBox { border: 1.5px solid #FFA500; border-radius: 6px; "
+        "margin-top: 12px; padding-top: 10px; font-weight: bold; } "
+        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; "
+        "padding: 0 5px; left: 10px; }";
 
     // GroupBox: Selection Strategy
     QGroupBox* strategyGroupBox = new QGroupBox(tr("Selection Strategy"), configGroupBox);
+    strategyGroupBox->setStyleSheet(orangeStyle);
     QVBoxLayout* strategyLayout = new QVBoxLayout(strategyGroupBox);
+    strategyLayout->setContentsMargins(24, 12, 12, 12);
 
     highestScoreRadio = new QRadioButton(tr("Highest Score"), strategyGroupBox);
     highestWinRadio = new QRadioButton(tr("Highest Win%"), strategyGroupBox);
@@ -119,11 +195,14 @@ void BookSettingsDialog::setupUi()
     outOfStepsLayout->addWidget(new QLabel(tr("Red"), strategyGroupBox));
     outOfStepsRedSpin = new QSpinBox(strategyGroupBox);
     outOfStepsRedSpin->setMaximum(999);
+    outOfStepsRedSpin->setMinimumWidth(72);
     outOfStepsLayout->addWidget(outOfStepsRedSpin);
 
+    outOfStepsLayout->addSpacing(20);
     outOfStepsLayout->addWidget(new QLabel(tr("Black"), strategyGroupBox));
     outOfStepsBlackSpin = new QSpinBox(strategyGroupBox);
     outOfStepsBlackSpin->setMaximum(999);
+    outOfStepsBlackSpin->setMinimumWidth(72);
     outOfStepsLayout->addWidget(outOfStepsBlackSpin);
     outOfStepsLayout->addStretch();
 
@@ -132,7 +211,10 @@ void BookSettingsDialog::setupUi()
 
     // GroupBox: Limitation
     QGroupBox* limitationGroupBox = new QGroupBox(tr("Limitation"), configGroupBox);
+    limitationGroupBox->setStyleSheet(orangeStyle);
     QVBoxLayout* limitationLayout = new QVBoxLayout(limitationGroupBox);
+    limitationLayout->setContentsMargins(24, 12, 12, 12);
+    limitationLayout->setSpacing(12);
 
     QHBoxLayout* scoreLayout = new QHBoxLayout();
     scoreCheck = new QCheckBox(tr("Score >="), limitationGroupBox);
@@ -162,7 +244,6 @@ void BookSettingsDialog::setupUi()
     countLayout->addStretch();
     limitationLayout->addLayout(countLayout);
 
-    limitationLayout->addSpacing(10);
     scoreOrWinCheck = new QCheckBox(tr("Score Or Win% Just Need One"), limitationGroupBox);
     limitationLayout->addWidget(scoreOrWinCheck);
 
@@ -194,6 +275,7 @@ void BookSettingsDialog::setupUi()
     QGroupBox* cloudConfigGroup = new QGroupBox(tr("CloudBook Config"), cloudBookTab);
     cloudConfigGroup->setStyleSheet(greenStyle);
     QVBoxLayout* cloudConfigLayout = new QVBoxLayout(cloudConfigGroup);
+    cloudConfigLayout->setContentsMargins(24, 10, 24, 12);
     cloudConfigLayout->setSpacing(15);
 
     // Cloud URL
@@ -223,7 +305,8 @@ void BookSettingsDialog::setupUi()
     useEndgameOnlyCheck = new QCheckBox(tr("Use EndGame Only"), cloudConfigGroup);
     autoLearnCheck = new QCheckBox(tr("Auto Learn"), cloudConfigGroup);
     autoLearnCheck->setChecked(true);
-    outOfStepsSameAsLocalCheck = new QCheckBox(tr("Out Of Steps Same As LocalB"), cloudConfigGroup);
+    outOfStepsSameAsLocalCheck =
+        new QCheckBox(tr("Same step limit as LocalBook"), cloudConfigGroup);
     cloudCheckRow->addWidget(useEndgameOnlyCheck);
     cloudCheckRow->addSpacing(15);
     cloudCheckRow->addWidget(autoLearnCheck);
@@ -231,12 +314,15 @@ void BookSettingsDialog::setupUi()
     cloudCheckRow->addWidget(outOfStepsSameAsLocalCheck);
     cloudCheckRow->addStretch();
     cloudConfigLayout->addLayout(cloudCheckRow);
+    cloudConfigLayout->addSpacing(15);
 
     // Selection Strategy + EndGame Type side by side
     QHBoxLayout* stratEndgameRow = new QHBoxLayout();
+    stratEndgameRow->setSpacing(56);
 
     QGroupBox* cloudStratGroup = new QGroupBox(tr("Selection Strategy"), cloudConfigGroup);
-    cloudStratGroup->setStyleSheet(greenStyle);
+    cloudStratGroup->setStyleSheet(orangeStyle);
+    cloudStratGroup->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     QHBoxLayout* cloudStratLayout = new QHBoxLayout(cloudStratGroup);
     bestRadio = new QRadioButton(tr("Best"), cloudStratGroup);
     bestRadio->setChecked(true);
@@ -244,35 +330,43 @@ void BookSettingsDialog::setupUi()
     cloudStratLayout->addWidget(bestRadio);
     cloudStratLayout->addSpacing(20);
     cloudStratLayout->addWidget(randomRadio);
-    cloudStratLayout->addStretch();
     stratEndgameRow->addWidget(cloudStratGroup);
 
     QGroupBox* endgameTypeGroup = new QGroupBox(tr("EndGame Type"), cloudConfigGroup);
-    endgameTypeGroup->setStyleSheet(greenStyle);
+    endgameTypeGroup->setStyleSheet(orangeStyle);
     QHBoxLayout* endgameTypeLayout = new QHBoxLayout(endgameTypeGroup);
-    dtcRadio = new QRadioButton(tr("DTC"), endgameTypeGroup);
+    dtcRadio = new QRadioButton(tr("DTC (Depth to Conversion)"), endgameTypeGroup);
     dtcRadio->setChecked(true);
-    dtmRadio = new QRadioButton(tr("DTM"), endgameTypeGroup);
-    endgameTypeLayout->addWidget(dtcRadio);
-    endgameTypeLayout->addSpacing(20);
+    dtmRadio = new QRadioButton(tr("DTM (Depth to Mate)"), endgameTypeGroup);
     endgameTypeLayout->addWidget(dtmRadio);
+    endgameTypeLayout->addSpacing(20);
+    endgameTypeLayout->addWidget(dtcRadio);
     endgameTypeLayout->addStretch();
-    stratEndgameRow->addWidget(endgameTypeGroup);
+    stratEndgameRow->addWidget(endgameTypeGroup, 1);
 
     cloudConfigLayout->addLayout(stratEndgameRow);
+    cloudConfigLayout->addSpacing(15);
 
-    // Order group
+    // Order group (compact width)
+    QHBoxLayout* orderRow = new QHBoxLayout();
     QGroupBox* orderGroup = new QGroupBox(tr("Order"), cloudConfigGroup);
-    orderGroup->setStyleSheet(greenStyle);
+    orderGroup->setStyleSheet(orangeStyle);
     QHBoxLayout* orderLayout = new QHBoxLayout(orderGroup);
+    orderLayout->setContentsMargins(14, 8, 18, 8);
     localBookFirstRadio = new QRadioButton(tr("LocalBook First"), orderGroup);
     localBookFirstRadio->setChecked(true);
     cloudBookFirstRadio = new QRadioButton(tr("CloudBook First"), orderGroup);
     orderLayout->addWidget(localBookFirstRadio);
     orderLayout->addSpacing(40);
     orderLayout->addWidget(cloudBookFirstRadio);
-    orderLayout->addStretch();
-    cloudConfigLayout->addWidget(orderGroup);
+    orderRow->addWidget(orderGroup);
+    orderRow->addStretch();
+    cloudConfigLayout->addLayout(orderRow);
+    cloudConfigLayout->addSpacing(10);
+
+    takeCloudMoveForcefullyCheck =
+        new QCheckBox(tr("Take Cloud Move Forcefully"), cloudConfigGroup);
+    cloudConfigLayout->addWidget(takeCloudMoveForcefullyCheck);
 
     cloudLayout->addWidget(cloudConfigGroup);
 
@@ -293,14 +387,18 @@ void BookSettingsDialog::setupUi()
     buttonLayout->addStretch();
 
     QPushButton* okBtn = new QPushButton(tr("OK"), this);
-    okBtn->setMinimumWidth(100);
-    okBtn->setStyleSheet(
-        "QPushButton { font-weight: bold; border: 2px solid #2196F3; padding: 5px; }");
+    okBtn->setFixedWidth(80);
+    okBtn->setMinimumHeight(32);
     QPushButton* cancelBtn = new QPushButton(tr("Cancel"), this);
-    cancelBtn->setMinimumWidth(100);
-    cancelBtn->setStyleSheet("QPushButton { padding: 5px; }");
+    cancelBtn->setFixedWidth(80);
+    cancelBtn->setMinimumHeight(32);
+    const QString actionButtonStyle =
+        QStringLiteral("QPushButton { border: 2px solid #2196f3; padding: 0px; }");
+    okBtn->setStyleSheet(actionButtonStyle);
+    cancelBtn->setStyleSheet(actionButtonStyle);
 
     buttonLayout->addWidget(okBtn);
+    buttonLayout->addSpacing(48);
     buttonLayout->addWidget(cancelBtn);
     buttonLayout->addStretch();
 
@@ -341,6 +439,7 @@ void BookSettingsDialog::loadSettings()
     scoreOrWinCheck->setChecked(settings.value("ScoreOrWinNeedOne", false).toBool());
 
     // Load Books
+    // Restore each saved book entry into a table row.
     int bookCount = settings.beginReadArray("LocalBooks");
     for (int i = 0; i < bookCount; ++i)
     {
@@ -379,8 +478,11 @@ void BookSettingsDialog::loadSettings()
     dtmRadio->setChecked(!settings.value("CloudEndgameDTC", true).toBool());
     localBookFirstRadio->setChecked(settings.value("CloudLocalBookFirst", true).toBool());
     cloudBookFirstRadio->setChecked(!settings.value("CloudLocalBookFirst", true).toBool());
+    takeCloudMoveForcefullyCheck->setChecked(
+        settings.value("CloudTakeMoveForcefully", false).toBool());
 }
 
+// Persists LocalBook & CloudBook settings under QSettings("XiangqiApp", "BookSettings").
 void BookSettingsDialog::saveSettings()
 {
     QSettings settings("XiangqiApp", "BookSettings");
@@ -434,14 +536,46 @@ void BookSettingsDialog::saveSettings()
     settings.setValue("CloudStrategyBest", bestRadio->isChecked());
     settings.setValue("CloudEndgameDTC", dtcRadio->isChecked());
     settings.setValue("CloudLocalBookFirst", localBookFirstRadio->isChecked());
+    settings.setValue("CloudTakeMoveForcefully", takeCloudMoveForcefullyCheck->isChecked());
+}
+
+void BookSettingsDialog::onNewEmptyBook()
+{
+    const QString filePath = QFileDialog::getSaveFileName(
+        this, tr("Select save location"), "", tr("Book File (*.xqb);;BHBook File (*.obk)"));
+    if (filePath.isEmpty())
+        return;
+
+    QFile file(filePath);
+    if (!file.exists())
+    {
+        if (!file.open(QIODevice::WriteOnly))
+        {
+            QMessageBox::warning(this, tr("Create Book Failed"), file.errorString());
+            return;
+        }
+        file.close();
+    }
+
+    const int row = bookTable->rowCount();
+    bookTable->insertRow(row);
+    QTableWidgetItem* nameItem = new QTableWidgetItem(QFileInfo(filePath).completeBaseName());
+    nameItem->setFlags(nameItem->flags() | Qt::ItemIsUserCheckable);
+    nameItem->setCheckState(Qt::Checked);
+    bookTable->setItem(row, 0, nameItem);
+    bookTable->setItem(row, 1, new QTableWidgetItem(tr("Normal")));
+    bookTable->setItem(row, 2, new QTableWidgetItem(QDir::toNativeSeparators(filePath)));
+    bookTable->selectRow(row);
 }
 
 void BookSettingsDialog::onAddBook()
 {
-    QString filePath = QFileDialog::getOpenFileName(this, tr("Select OpenBook File"), "",
+    QString filePath = QFileDialog::getOpenFileName(this, tr("Select Book File"),
+                                                    LastUsedDirectory::get(QStringLiteral("book")),
                                                     tr("Book Files (*.obk *.bin);;All Files (*)"));
     if (filePath.isEmpty())
         return;
+    LastUsedDirectory::rememberFile(QStringLiteral("book"), filePath);
 
     QFileInfo fileInfo(filePath);
     int row = bookTable->rowCount();
@@ -464,11 +598,12 @@ void BookSettingsDialog::onEditBook()
         QTableWidgetItem* item = bookTable->item(row, 2); // Edit file path
         if (item)
         {
-            QString filePath =
-                QFileDialog::getOpenFileName(this, tr("Edit OpenBook File"), item->text(),
-                                             tr("Book Files (*.obk *.bin);;All Files (*)"));
+            QString filePath = QFileDialog::getOpenFileName(
+                this, tr("Edit Book File"), LastUsedDirectory::get(QStringLiteral("book")),
+                tr("Book Files (*.obk *.bin);;All Files (*)"));
             if (!filePath.isEmpty())
             {
+                LastUsedDirectory::rememberFile(QStringLiteral("book"), filePath);
                 item->setText(filePath);
                 QFileInfo fileInfo(filePath);
                 bookTable->item(row, 0)->setText(fileInfo.fileName());

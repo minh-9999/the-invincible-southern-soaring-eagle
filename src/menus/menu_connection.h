@@ -1,8 +1,11 @@
 #ifndef MENU_CONNECTION_H
 #define MENU_CONNECTION_H
 
+#include <QAction>
+#include <QList>
 #include <QMainWindow>
 #include <QObject>
+#include <QToolBar>
 
 /**
  * @brief Manages external board/game connection actions in both the menu bar and toolbar.
@@ -24,12 +27,11 @@ public:
      */
     void connectionMenus(QMainWindow* window);
 
-    /**
-     * @brief Adds connection-related actions to the given toolbar.
-     * @param toolBar Toolbar to populate.
-     * @param parent Parent widget for the created QAction objects.
-     */
-    void addConnectActionsToToolBar(QToolBar* toolBar, QWidget* parent);
+    /** @brief Populates a toolbar with the same actions as the Connection menu. */
+    void populateToolBar(QToolBar* toolbar);
+
+private:
+    QList<QAction*> toolbarActions;
 
 private slots:
     /** @brief Opens connection settings. */

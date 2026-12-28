@@ -1056,7 +1056,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../resources.qrc">
-          <normaloff>:/icons/engine_add_icon.png</normaloff>:/icons/engine_add_icon.png</iconset>
+          <normaloff>:/icons/engine_add.png</normaloff>:/icons/engine_add.png</iconset>
         </property>
         <property name="iconSize">
          <size>
@@ -1079,7 +1079,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../resources.qrc">
-          <normaloff>:/icons/edit_engine_icon.png</normaloff>:/icons/edit_engine_icon.png</iconset>
+          <normaloff>:/icons/edit_engine.png</normaloff>:/icons/edit_engine.png</iconset>
         </property>
         <property name="iconSize">
          <size>
@@ -1102,7 +1102,7 @@
         </property>
         <property name="icon">
          <iconset resource="../../resources.qrc">
-          <normaloff>:/icons/close_icon.png</normaloff>:/icons/close_icon.png</iconset>
+          <normaloff>:/icons/close.png</normaloff>:/icons/close.png</iconset>
         </property>
         <property name="iconSize">
          <size>

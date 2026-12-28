@@ -3,6 +3,7 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
+#include <QColor>
 #include <QComboBox>
 #include <QDialog>
 #include <QFormLayout>
@@ -36,7 +37,7 @@ public:
     ~EngineSettingsDialog() override = default;
 
 signals:
-    void engineLoaded();
+    void engineLoaded(const QString& engineName);
 
 private:
     // --- Main layout ---
@@ -77,6 +78,7 @@ private:
 
     QPushButton* saveItBtn;
     QPushButton* loadItBtn;
+    QPushButton* updateItBtn;
     QPushButton* deleteItBtn;
     QPushButton* moveUpBtn;
     QPushButton* moveDownBtn;
@@ -92,9 +94,6 @@ private:
     QPushButton* upButton;
     QPushButton* downButton;
 
-    QComboBox* defaultRedEngineCombo;
-    QComboBox* defaultBlackEngineCombo;
-
     // --- TAB 3: ENGINE PARAMETERS (UCI Options) ---
     QWidget* engineConfigTab;
     QSpinBox* hashSizeSpinBox;
@@ -103,7 +102,8 @@ private:
     QSpinBox* contemptSpinBox;
     QComboBox* priorityComboBox;
     QCheckBox* ponderCheckBox;
-    QCheckBox* ownBookCheckBox;
+    QPushButton* ponderColorButton;
+    QColor ponderArrowColor;
     QPushButton* clearHashButton;
 
     // --- TAB 4: MULTI ENGINE ---
@@ -118,6 +118,7 @@ private:
     void setupUI();
     void createThinkConfigTab();
     void createEngineManageTab();
+    void probeMissingEngineAuthor(const QString& filePath);
     void createEngineConfigTab();
     void createAdvancedTab();
 
@@ -138,6 +139,7 @@ private slots:
     void onClearHash();
     void onSaveAndClose();
     void onSaveConfig();
+    void onUpdateConfig();
     void onLoadConfig();
     void onDeleteConfig();
     void onMoveUpConfig();

@@ -1,129 +1,141 @@
-# 🦅 The Invincible Southern Soaring Eagle
+# The Invincible Southern Soaring Eagle
 
-A modern, cross-platform Chinese Chess (Xiangqi) game with sleek UI, player timers, and support for future engine integration. Inspired by GUI SharkChess: https://www.sharkchess.com/.
+A desktop Xiangqi (Chinese chess) application built with C++17 and Qt Widgets. Explore positions and game records, customize the board, and analyze positions with external UCI engines.
 
-![Screenshot](https://www.birdlife.org/wp-content/uploads/2021/06/Eagle-in-flight-Richard-Lee-Unsplash-1-edited-scaled.jpg)
+![Main window](resources/UI.png)
 
-## 🖼️ UI Preview
+## Features
 
-![UI Preview](resources/UI.png)
+- Interactive Xiangqi board, move navigation, position editing, and player clocks.
+- Custom board, piece sets, and background settings.
+- Engine management and UCI analysis with configurable engine options.
+- Dockable views for engine analysis, secondary engine analysis, books, and the move list.
+- Move notation options for Chinese, English/WXF, and coordinate/ICCS display.
+- Game record and library import, with export for selected formats.
 
----
+### Position
 
-## ✨ Features
+Use the position editor to set up custom Xiangqi positions by placing or removing pieces, resetting to the initial or kings-only layout, and choosing the side to move.
 
-- 🤖 Language: C++
-- 🧠 Real-time player timers with visual feedback
-- 🎨 Intuitive UI with styled labels and custom board
-- ♟️ Traditional Chinese pieces with animated moves (planned)
-- 🔌 Modular design ready for AI engine (PGN/XQF/CHE/MXQ support)
-- 🧩 Easily extensible architecture for plugins and custom rules
+![Position editor](resources/UI_2.png)
 
-## 📁 Project Structure
+### Engine analysis
 
-```
-src/
-├── main.cpp                 # Application entry point
-├── chess/                   # Chess board, pieces, move generation
-│   ├── ChessBoardWidget.*   # Main board widget with rendering
-│   ├── Piece.*              # Piece definitions
-│   ├── PieceLoader.*        # Piece image loading
-│   ├── MoveGenerator.*      # Move generation logic
-│   ├── BackgroundWidget.*   # Background rendering
-│   ├── clockwidget.*        # Game clock widget
-│   ├── CustomToolBar.*      # Custom toolbars
-│   └── CustomToolBar_2.*    # Secondary toolbar
-├── menus/                   # Menu system
-│   ├── menu_file.*          # File operations (New, Open, Save)
-│   ├── menu_position.*      # Position operations (Edit, Copy, Paste)
-│   ├── menu_move.*          # Move navigation (First, Last, Step)
-│   ├── menu_engine.*        # Engine settings and control
-│   ├── menu_book.*          # Opening book management
-│   ├── menu_connection.*    # Network connection settings
-│   ├── menu_settings.*      # Game settings (sound, clock, themes)
-│   ├── menu_view.*          # View options (toolbars, windows)
-│   ├── menu_help.*          # Help and about
-│   ├── menu_language.*      # Language selection
-│   └── menu_utils.*         # Menu utilities
-├── ui/                      # Main UI components
-│   ├── mainwindow.*         # Main application window
-│   └── mainwindow.ui        # Qt Designer UI file
-├── game/                    # Game logic
-│   ├── game_state.*         # Game state management
-│   ├── move_data.*          # Move data structures
-│   └── player.h             # Player definitions
-└── dialogs/                 # Dialog windows
-    └── engine_settings_dialog.*  # Engine configuration dialog
-```
+The engine docks display search information and principal variations from compatible external engines. Available fields depend on the engine and its UCI output.
 
----
+![Engine analysis](resources/UI_5.png)
 
-## ⚙️ Build Instructions
+### Engine settings
 
-```bash
-git clone https://github.com/minh-9999/the-invincible-southern-soaring-eagle.git
-cd the-invincible-southern-soaring-eagle
-mkdir build && cd build
-cmake .. -GNinja -DCMAKE_BUILD_TYPE=Release
-ninja
-./chess
+Configure thinking limits, manage external UCI engines, tune engine parameters, and review multi-engine options in one dialog.
+
+| Think configuration |
+|---|
+| ![Think configuration](resources/UI_3.png) |
+
+| Manage engines |
+|---|
+| ![Manage engines](resources/UI_4.png) |
+
+## File formats
+
+The file I/O code provides readers for PGN, XQF, CHE, MXQ, PFC, CBR, and CBL. Export support is implemented for PGN, XQF, MXQ, PFC, and CBR. CBL is a game library format.
+
+Support can vary with the file variant and its contents.
+
+## Build
+
+### Requirements
+
+- CMake 3.16 or newer
+- A C++17 compiler
+- Qt 5 or Qt 6 with Widgets, Multimedia, and LinguistTools
+
+### Windows
+
+1. Install Qt with the Widgets, Multimedia, and LinguistTools components and a matching compiler kit.
+2. Open `CMakeLists.txt` in Qt Creator.
+3. Select the matching kit, configure the project, then build and run the `chess` target.
+
+### Linux (Ubuntu / Debian)
+
+Install the compiler, CMake, and Qt 6 development packages:
+
+```sh
+sudo apt update
+sudo apt install build-essential cmake qt6-base-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools
 ```
 
----
+From the repository root:
 
-## 📦 Dependencies
-
-- Qt 5.15+ or Qt 6.x
-- CMake 3.16+
-- Ninja (or make)
-- Optional: fmtlib, nlohmann/json, ... for extended features
-
----
-
-## 🚀 Roadmap
-
-- TUI clock widget
-- Board display with traditional layout
-- Load/save game formats (PGN, XQF, CHE, MXQ)
-- Engine integration (SharkChess, UCCI adapter)
-- Multiplayer mode
-- Web UI backend (optional)
-
----
-
-## 🛠️ Contribution
-
-Want to join? Contributions are welcome! Just fork, create a branch, and PR:
-
-```
-git checkout -b feature-yourFeature
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/chess
 ```
 
-Issues, ideas, and optimization tricks are welcome in the: https://github.com/minh-9999/the-invincible-southern-soaring-eagle/issues
+Package names may differ on other Linux distributions.
 
----
+### macOS (Homebrew)
 
-## 📝 License
+Install CMake and Qt 6 with Homebrew. Install the Xcode Command Line Tools if a compiler is not already available.
 
-This project is licensed under the **GNU General Public License 3.0 (GPLv3)**.
+```sh
+xcode-select --install
+brew install cmake qt
+```
 
-You are free to use, modify, and distribute this software, but any distributed modifications or derivative works **must also be licensed under GPLv3**. This ensures that the software and any improvements remain free and open.
+From the repository root:
 
-For more details, see the [LICENSE](./LICENSE) file or visit the [GNU GPLv3 official page](https://www.gnu.org/licenses/gpl-3.0.en.html).
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build --parallel
+open build/chess.app
+```
 
----
+The macOS target is configured as an application bundle. Its location can vary with the CMake generator.
 
-## 🧧 Author
+### Command line
 
-The Invincible Southern Soaring Eagle is developed by [Minh] - a code enthusiast, chess enthusiast, and always aiming for smoothness in every line of code like every move on the chessboard.
+From the repository root, with Qt available to CMake:
 
-## 📞 Contact
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release --parallel
+```
 
-For any questions, suggestions, or collaboration opportunities, feel free to reach out:
+If CMake cannot find Qt, set `CMAKE_PREFIX_PATH` to the Qt installation directory for your compiler kit. The executable location depends on the platform and generator. The build copies the `img`, `sound`, and `resources` directories beside the executable.
+
+## Project layout
+
+| Directory | Contents |
+|---|---|
+| `src/board` | Board rendering, move logic, and game file I/O |
+| `src/xiangqi` | Xiangqi board widget, pieces, and move generation |
+| `src/engine` | UCI analysis session and output handling |
+| `src/docks` | Dock views for engines, books, and move lists |
+| `src/dialogs` and `src/menus` | Settings dialogs and application menus |
+| `src/ui` and `src/widgets` | Main window and reusable widgets |
+| `translations` | Qt translation sources |
+
+## Continuous integration
+
+GitHub Actions includes a build workflow for Windows and Linux and a release workflow triggered by version tags beginning with `v`.
+
+## Development
+
+Open an issue for bugs or feature proposals. When contributing, describe the change and how it was checked. Development plans and walkthroughs are kept in the repository alongside the source.
+
+## License
+
+Licensed under the GNU General Public License v3.0. See [Copying.txt](Copying.txt).
+
+## Author & Contact
+
+Developed by Minh. Project discussions and issues are welcome on [GitHub](https://github.com/minh-9999/the-invincible-southern-soaring-eagle/issues). For questions, suggestions, or collaboration opportunities, feel free to reach out:
 
 - **Author:** Minh
 - **Email:** ngo.chu.le.vuong@gmail.com
 - **WeChat ID:** ChienThan88
 
 ![WeChat QR](https://i.ibb.co/qYhSfyHy/my-qr.jpg)
-

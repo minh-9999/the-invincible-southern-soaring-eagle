@@ -24,21 +24,25 @@ public:
      */
     void bookMenus(QMainWindow* window);
 
+signals:
+    /** @brief Emitted whenever Enable OpenBook is toggled. */
+    void bookEnabledChanged(bool enabled);
+
 private:
-    bool openBookEnabled = false; ///< Whether opening book lookup is enabled.
+    bool bookEnabled = true; ///< Whether book lookup is enabled.
 
 private slots:
-    /** @brief Opens the opening book settings dialog. */
-    void onOpenBookSettings();
+    /** @brief Opens the book settings dialog. */
+    void onBookSettings();
 
-    /** @brief Triggers adding the current game's moves to the opening book. */
+    /** @brief Triggers adding the current game's moves to the book. */
     void onAddMovesToBook();
 
     /**
-     * @brief Toggles opening book usage on or off.
-     * @param enabled True to enable the opening book, false to disable it.
+     * @brief Toggles book usage on or off.
+     * @param enabled True to enable the book, false to disable it.
      */
-    void onEnableOpenBookToggled(bool enabled);
+    void onEnableBookToggled(bool enabled);
 };
 
 #endif // MENU_BOOK_H

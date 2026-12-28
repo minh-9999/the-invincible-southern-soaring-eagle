@@ -1,7 +1,8 @@
-﻿// MenuEngine implementation: builds Engine menu, selection dialogs, and engine sound triggers.
+// MenuEngine implementation: builds Engine menu, selection dialogs, and engine sound triggers.
 #include "menu_engine.h"
-#include "../chess/ChessBoardWidget.h" // Include to access ChessBoardWidget
 #include "../dialogs/engine_settings_dialog.h"
+#include "../dialogs/engine_tournament_dialog.h"
+#include "../xiangqi/ChessBoardWidget.h" // Include to access ChessBoardWidget
 
 #include <QAction>
 #include <QComboBox>
@@ -18,6 +19,13 @@
 
 MenuEngine::MenuEngine(ChessBoardWidget* bWidget) : QObject(), boardWidget(bWidget)
 {
+    ponderAction = new QAction(QIcon(":/icons/ponder.png"), tr("Ponder Think"), this);
+    ponderAction->setCheckable(true);
+    ponderAction->setShortcut(QKeySequence("Ctrl+H"));
+    ponderAction->setChecked(
+        QSettings("XiangqiApp", "Preferences").value("engine/ponderThink", false).toBool());
+    connect(ponderAction, &QAction::toggled, this, [](bool enabled)
+            { QSettings("XiangqiApp", "Preferences").setValue("engine/ponderThink", enabled); });
 }
 
 // MenuEngine::MenuEngine(QObject* parent): QObject(parent)
@@ -29,23 +37,27 @@ void MenuEngine::engineMenus(QMainWindow* window)
     QMenu* engineMenu = new QMenu(tr("Engine"), window);
 
     QAction* engineSettingAct =
-        engineMenu->addAction(QIcon(":/icons/setting_icon.png"), tr("Engine Setting"));
+        engineMenu->addAction(QIcon(":/icons/setting.png"), tr("Engine Setting"));
     engineSettingAct->setShortcut(QKeySequence("Ctrl+K"));
 
-    QAction* engineBlackAct =
-        engineMenu->addAction(QIcon(":/icons/black_icon.png"), tr("Engine Black"));
+    engineBlackAction = engineMenu->addAction(QIcon(":/icons/black.png"), tr("Engine Black"));
+    QAction* engineBlackAct = engineBlackAction;
     engineBlackAct->setShortcut(QKeySequence("Ctrl+B"));
 
-    QAction* engineRedAct = engineMenu->addAction(QIcon(":/icons/red_icon.png"), tr("Engine Red"));
-    engineRedAct->setShortcut(QKeySequence("Ctrl+R"));
+    engineRedAction = engineMenu->addAction(QIcon(":/icons/red.png"), tr("Engine Red"));
+    QAction* engineRedAct = engineRedAction;
+    engineRedAct->setShortcut(QKeySequence("Ctrl+Shift+R"));
 
-    QAction* analyzeModeAct =
-        engineMenu->addAction(QIcon(":/icons/analyze_icon.png"), tr("Analyze Mode"));
-    analyzeModeAct->setShortcut(QKeySequence("Ctrl+A"));
+    engineMenu->addAction(boardWidget->actAnalyzeMode);
 
     // Reuse change-move and move-now actions from boardWidget
     engineMenu->addAction(boardWidget->actChangeMove);
     engineMenu->addAction(boardWidget->actMoveNow);
+
+    engineMenu->addSeparator();
+    QAction* engineTournamentAct =
+        engineMenu->addAction(QIcon(":/icons/tournament.png"), tr("Engine Tournament"));
+    engineTournamentAct->setShortcut(QKeySequence("Ctrl+Shift+T"));
 
     window->menuBar()->addMenu(engineMenu);
 
@@ -53,39 +65,55 @@ void MenuEngine::engineMenus(QMainWindow* window)
     connect(engineSettingAct, &QAction::triggered, this, &MenuEngine::onEngineSetting);
     connect(engineBlackAct, &QAction::triggered, this, &MenuEngine::onEngineBlack);
     connect(engineRedAct, &QAction::triggered, this, &MenuEngine::onEngineRed);
-    connect(analyzeModeAct, &QAction::triggered, this, &MenuEngine::onAnalyzeMode);
+    // These actions are shared by the Engine menu and toolbar, so disabling the
+    // QAction also updates both places at once.
+    engineBlackAction->setProperty("engineSlotConnected", true);
+    engineRedAction->setProperty("engineSlotConnected", true);
+    connect(boardWidget->actAnalyzeMode, &QAction::toggled, engineBlackAct,
+            [engineBlackAct](bool analyzing) { engineBlackAct->setEnabled(!analyzing); });
+    connect(boardWidget->actAnalyzeMode, &QAction::toggled, engineRedAct,
+            [engineRedAct](bool analyzing) { engineRedAct->setEnabled(!analyzing); });
+    const bool engineSelectionEnabled = !boardWidget->actAnalyzeMode->isChecked();
+    engineBlackAct->setEnabled(engineSelectionEnabled);
+    engineRedAct->setEnabled(engineSelectionEnabled);
+    connect(engineTournamentAct, &QAction::triggered, this, &MenuEngine::onEngineTournament);
     // connect(changeMoveAct, &QAction::triggered, this, &MenuEngine::onChangeMove);
     // connect(moveNowAct, &QAction::triggered, this, &MenuEngine::onMoveNow);
 }
 
 void MenuEngine::addEngineActionsToToolBar(QToolBar* toolbar, QWidget* parent)
 {
+    toolbar->addAction(ponderAction);
     QAction* engineSettingAct =
-        new QAction(QIcon(":/icons/setting_icon.png"), tr("Engine Setting"), parent);
+        new QAction(QIcon(":/icons/setting.png"), tr("Engine Setting"), parent);
     toolbar->addAction(engineSettingAct);
 
-    toolbar->addSeparator();
-
-    QAction* engineBlackAct =
-        new QAction(QIcon(":/icons/black_icon.png"), tr("Engine Black"), parent);
+    if (!engineBlackAction)
+        engineBlackAction = new QAction(QIcon(":/icons/black.png"), tr("Engine Black"), parent);
+    QAction* engineBlackAct = engineBlackAction;
     toolbar->addAction(engineBlackAct);
 
-    QAction* engineRedAct = new QAction(QIcon(":/icons/red_icon.png"), tr("Engine Red"), parent);
+    if (!engineRedAction)
+        engineRedAction = new QAction(QIcon(":/icons/red.png"), tr("Engine Red"), parent);
+    QAction* engineRedAct = engineRedAction;
     toolbar->addAction(engineRedAct);
 
-    toolbar->addSeparator();
-
-    QAction* analyzeModeAct =
-        new QAction(QIcon(":/icons/analyze_icon.png"), tr("Analyze Mode"), parent);
-    toolbar->addAction(analyzeModeAct);
+    toolbar->addAction(boardWidget->actAnalyzeMode);
 
     toolbar->addAction(boardWidget->actChangeMove);
     toolbar->addAction(boardWidget->actMoveNow);
 
     QObject::connect(engineSettingAct, &QAction::triggered, this, &MenuEngine::onEngineSetting);
-    QObject::connect(engineBlackAct, &QAction::triggered, this, &MenuEngine::onEngineBlack);
-    QObject::connect(engineRedAct, &QAction::triggered, this, &MenuEngine::onEngineRed);
-    QObject::connect(analyzeModeAct, &QAction::triggered, this, &MenuEngine::onAnalyzeMode);
+    if (!engineBlackAction->property("engineSlotConnected").toBool())
+    {
+        engineBlackAction->setProperty("engineSlotConnected", true);
+        QObject::connect(engineBlackAct, &QAction::triggered, this, &MenuEngine::onEngineBlack);
+    }
+    if (!engineRedAction->property("engineSlotConnected").toBool())
+    {
+        engineRedAction->setProperty("engineSlotConnected", true);
+        QObject::connect(engineRedAct, &QAction::triggered, this, &MenuEngine::onEngineRed);
+    }
 }
 
 void MenuEngine::onEngineSetting()
@@ -96,14 +124,16 @@ void MenuEngine::onEngineSetting()
 
     EngineSettingsDialog dialog(boardWidget);
     connect(&dialog, &EngineSettingsDialog::engineLoaded, this,
-            [this]()
+            [this](const QString&)
             {
                 if (boardWidget)
                 {
                     emit boardWidget->soundRequested("engine");
                 }
             });
-    dialog.exec(); // Show as modal dialog
+    if (dialog.exec() == QDialog::Accepted)
+        ponderAction->setChecked(
+            QSettings("XiangqiApp", "Preferences").value("engine/ponderThink", false).toBool());
 }
 
 void MenuEngine::selectEngine(const QString& title)
@@ -120,6 +150,7 @@ void MenuEngine::selectEngine(const QString& title)
     QStringList names = settings.value("EngineNames").toStringList();
     QStringList paths = settings.value("EnginePaths").toStringList();
 
+    // Keep each engine path in the combo item's data while showing its name.
     if (names.isEmpty())
     {
         combo->addItem(tr("No engines saved. Go to Engine Settings first."));
@@ -166,9 +197,8 @@ void MenuEngine::onEngineRed()
     selectEngine(tr("Select Engine for Red"));
 }
 
-void MenuEngine::onAnalyzeMode()
+void MenuEngine::onEngineTournament()
 {
-    qDebug() << "Analyze Mode triggered!";
-    // Trigger the Analyze Mode
-    boardWidget->requestAnalyzeMode();
+    EngineTournamentDialog dialog(boardWidget);
+    dialog.exec();
 }
