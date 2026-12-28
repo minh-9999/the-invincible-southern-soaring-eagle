@@ -32,6 +32,9 @@ public:
     ~BookSettingsDialog() override;
 
 private slots:
+    /** @brief Creates an empty local book file and adds it to the table. */
+    void onNewEmptyBook();
+
     /** @brief Adds a new local opening book file to the table. */
     void onAddBook();
 
@@ -99,6 +102,7 @@ private:
     QRadioButton* dtmRadio;
     QRadioButton* localBookFirstRadio;
     QRadioButton* cloudBookFirstRadio;
+    QCheckBox* takeCloudMoveForcefullyCheck;
 };
 
 #endif // BOOK_SETTINGS_DIALOG_H

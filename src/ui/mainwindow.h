@@ -4,11 +4,11 @@
 #include <QMainWindow>
 #include <QResizeEvent>
 
-#include "../chess/BackgroundWidget.h"
-#include "../chess/ChessBoardWidget.h"
 #include "../menus/menu_engine.h"
 #include "../menus/menu_settings.h"
 #include "../menus/menu_view.h"
+#include "../widgets/BackgroundWidget.h"
+#include "../xiangqi/ChessBoardWidget.h"
 
 class MenuFile;
 class MenuPosition;
@@ -44,6 +44,9 @@ public:
     ~MainWindow() override;
 
 public slots:
+    /** @brief Opens a file passed to the application by the operating system. */
+    void openAssociatedFile(const QString& fileName);
+
     /**
      * @brief Forwards a language load request to the LanguageMenu controller.
      * @param langCode Locale code such as "en" or "vi_VN".

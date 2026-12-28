@@ -1,4 +1,4 @@
-﻿// MenuHelp implementation: opens local documentation and displays the About dialog.
+// MenuHelp implementation: opens local documentation and displays the About dialog.
 #include "menu_help.h"
 
 #include <QAction>
@@ -21,10 +21,10 @@ void MenuHelp::helpMenus()
 {
     QMenu* menuHelp = new QMenu(tr("Help"), m_mainWindow);
 
-    QAction* doc = menuHelp->addAction(QIcon(":/icons/help_icon.png"), tr("Document"));
+    QAction* doc = menuHelp->addAction(QIcon(":/icons/help.png"), tr("Document"));
     doc->setShortcut(QKeySequence("F1"));
 
-    QAction* about = menuHelp->addAction(QIcon(":/icons/about_icon.png"), tr("About..."));
+    QAction* about = menuHelp->addAction(QIcon(":/icons/about.png"), tr("About..."));
 
     m_mainWindow->menuBar()->addMenu(menuHelp);
 
@@ -37,6 +37,7 @@ void MenuHelp::showHelp()
     QString helpPath = QCoreApplication::applicationDirPath() + "/help.html";
     QUrl url = QUrl::fromLocalFile(helpPath);
 
+    // Fall back to the web page if the local help cannot be opened.
     if (!QFileInfo::exists(helpPath) || !QDesktopServices::openUrl(url))
     {
         url.setUrl("https://github.com");
@@ -58,10 +59,10 @@ void MenuHelp::showAbout()
     QLabel* versionLabel = new QLabel(tr("Version: 1.0.0"), aboutDialog);
     layout->addWidget(versionLabel);
 
-    QPixmap pixmap(":/resources/eagle.jpg");
+    QPixmap pixmap(QCoreApplication::applicationDirPath() + "/resources/eagle.jpg");
     if (pixmap.isNull())
     {
-        QLabel* errorLabel = new QLabel(tr("Unable to load image from resource."), aboutDialog);
+        QLabel* errorLabel = new QLabel(tr("Unable to load image."), aboutDialog);
         layout->addWidget(errorLabel);
     }
     else

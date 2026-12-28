@@ -1,20 +1,18 @@
 #ifndef MENU_MOVE_H
 #define MENU_MOVE_H
 
-#include "../game/game_state.h"
-
 #include <QMainWindow>
 #include <QObject>
 #include <QTimer>
 #include <QToolBar>
 
 class ChessBoardWidget;
+class QAction;
 
 /**
- * @brief Manages move navigation, automated playback, and undo operations.
+ * @brief Manages move navigation, automated playback, undo, and redo operations.
  *
- * Owns the GameState history and playback QTimer shared between the Move menu
- * and the main toolbar.
+ * Routes navigation, playback, undo, and redo commands to the active board history.
  */
 class MenuMove : public QObject
 {
@@ -56,17 +54,18 @@ public slots:
     /** @brief Starts or stops automatic move playback at a fixed interval. */
     void togglePlayback();
 
-    /** @brief Undoes the last move and requests the undo sound effect. */
-    void undoMove();
+    /** @brief Restores the state before the last workspace change. */
+    void undo();
 
-    /** @brief Rebuilds the chessboard state up to the current history index and repaints. */
-    void updateBoardUI();
+    /** @brief Restores the state after the last undone change. */
+    void redo();
 
 private:
     QMainWindow* m_mainWindow = nullptr;
     ChessBoardWidget* m_chessBoard = nullptr;
-    GameState m_game;
     QTimer* m_playbackTimer = nullptr;
+    QAction* m_undoAction = nullptr;
+    QAction* m_redoAction = nullptr;
 };
 
 #endif // MENU_MOVE_H

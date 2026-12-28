@@ -46,8 +46,8 @@ private slots:
     /** @brief Opens the engine selector for the Red side. */
     void onEngineRed();
 
-    /** @brief Requests analysis mode on the chessboard widget. */
-    void onAnalyzeMode();
+    /** @brief Opens the Engine Tournament configuration dialog. */
+    void onEngineTournament();
 
 private:
     /**
@@ -58,6 +58,9 @@ private:
     void selectEngine(const QString& title);
 
     ChessBoardWidget* boardWidget = nullptr; ///< Reference to the target ChessBoardWidget.
+    QAction* ponderAction = nullptr;
+    QAction* engineBlackAction = nullptr;
+    QAction* engineRedAction = nullptr;
 };
 
 #endif // MENU_ENGINE_H

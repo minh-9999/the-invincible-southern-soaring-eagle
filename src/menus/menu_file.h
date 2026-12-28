@@ -35,6 +35,9 @@ public:
      */
     void addFileActionsToToolBar(QToolBar* toolBar);
 
+    /** @brief Loads a game file selected by the user or passed from a file association. */
+    bool openFile(const QString& fileName);
+
     /** @brief Refreshes the Recent Files submenu from QSettings. */
     void updateRecentFiles();
 
@@ -69,6 +72,9 @@ private slots:
 
     /** @brief Opens the Game Properties dialog. */
     void showGameProperties();
+
+    /** @brief Opens the File Association dialog. */
+    void showFileAssociation();
 
     /** @brief Loads the file associated with the triggered recent-file action. */
     void openRecentFile();

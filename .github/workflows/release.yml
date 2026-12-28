@@ -1,0 +1,25 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.6.0"
+          modules: "qtimageformats qtmultimedia"
+          arch: gcc_64
+      - run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=package
+      - run: cmake --build build --parallel
+      - run: cmake --install build
+      - run: tar -czf chess-linux.tar.gz -C package .
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" chess-linux.tar.gz --generate-notes

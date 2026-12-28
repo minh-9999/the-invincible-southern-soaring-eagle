@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(The-Invincible-Southern-Soaring-Eagle VERSION 0.1 LANGUAGES CXX)
+project(The-Invincible-Southern-Soaring-Eagle VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -15,10 +15,8 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets LinguistTools Mul
 # List of translation source files (.ts)
 set(
     TS_FILES
-    translations/chess_vi.ts
-    translations/chess_zh_CN.ts
-    translations/chess_zh_TW.ts
-    translations/chess_en.ts
+    translations/chess_kr.ts
+    translations/chess_ja.ts
     translations/chess_fr.ts
     translations/chess_pt.ts
     translations/chess_es.ts
@@ -28,23 +26,55 @@ set(
 # Source files organized by module
 set(
     CHESS_SOURCES
-    src/chess/ChessBoardWidget.cpp
-    src/chess/ChessBoardWidget.h
-    src/chess/BoardGridDetector.cpp
-    src/chess/BoardGridDetector.h
-    src/chess/Piece.h
-    src/chess/PieceLoader.cpp
-    src/chess/PieceLoader.h
-    src/chess/MoveGenerator.cpp
-    src/chess/MoveGenerator.h
-    src/chess/BackgroundWidget.cpp
-    src/chess/BackgroundWidget.h
-    src/chess/clockwidget.cpp
-    src/chess/clockwidget.h
-    src/chess/CustomToolBar.cpp
-    src/chess/CustomToolBar.h
-    src/chess/CustomToolBar_2.cpp
-    src/chess/CustomToolBar_2.h
+
+    src/board/BoardGameIO.cpp
+    src/board/BoardGameIO.h
+    src/board/BoardGameIO_internal.h
+    src/board/GameCbrCblIO.cpp
+    src/board/GamePgnIO.cpp
+    src/board/GameXqfIO.cpp
+    src/board/GameMxqChePfcIO.cpp
+
+    src/board/BoardMenus.cpp
+    src/board/BoardMoveLogic.cpp
+    src/board/BoardMoveLogic.h
+    src/board/BoardMenus.h
+    src/board/BoardPositionData.cpp
+    src/board/BoardPositionData.h
+
+    src/board/BoardImageEffects.cpp
+    src/board/BoardImageEffects.h
+    src/board/BoardBookMoveDialog.cpp
+    src/board/BoardBookMoveDialog.h
+    src/board/BoardRenderer.cpp
+    src/board/BoardRenderer.h
+    src/board/BoardMoveRecord.h
+    src/board/EngineAnalysisArrow.h
+    src/board/BoardAssetManager.cpp
+    src/board/BoardAssetManager.h
+    src/board/BoardGridDetector.cpp
+    src/board/BoardGridDetector.h
+
+    src/dialogs/CblLibraryDialog.cpp
+    src/dialogs/CblLibraryDialog.h
+
+    src/engine/UciAnalysisSession.cpp
+    src/engine/UciAnalysisSession.h
+
+    src/xiangqi/ChessBoardWidget.h
+    src/xiangqi/ChessBoardWidget.cpp
+    src/xiangqi/Piece.h
+    src/xiangqi/PieceLoader.cpp
+    src/xiangqi/PieceLoader.h
+    src/xiangqi/MoveGenerator.cpp
+    src/xiangqi/MoveGenerator.h
+
+    src/widgets/BackgroundWidget.cpp
+    src/widgets/BackgroundWidget.h
+    src/widgets/clockwidget.cpp
+    src/widgets/clockwidget.h
+    src/widgets/CustomToolBar.cpp
+    src/widgets/CustomToolBar.h
 )
 
 set(
@@ -81,9 +111,6 @@ set(
 
 set(
     GAME_SOURCES
-    src/game/game_state.cpp
-    src/game/game_state.h
-    src/game/move_data.h
     src/game/player.h
 )
 
@@ -91,8 +118,24 @@ set(
     DIALOGS_SOURCES
     src/dialogs/engine_settings_dialog.cpp
     src/dialogs/engine_settings_dialog.h
+    src/dialogs/engine_branch_settings_dialog.cpp
+    src/dialogs/engine_branch_settings_dialog.h
+    src/dialogs/engine_tournament_dialog.cpp
+    src/dialogs/engine_tournament_dialog.h
     src/dialogs/book_settings_dialog.cpp
     src/dialogs/book_settings_dialog.h
+)
+
+set(
+    DOCKS_SOURCES
+    src/docks/dock_style.cpp
+    src/docks/dock_style.h
+    src/docks/book_dock.cpp
+    src/docks/book_dock_helpers.h
+    src/docks/secondary_book_dock.cpp
+    src/docks/engine_dock.cpp
+    src/docks/secondary_engine_dock.cpp
+    src/docks/movelist_dock.cpp
 )
 
 set(
@@ -104,7 +147,6 @@ set(
 set(
     UIS
     src/ui/mainwindow.ui
-    # src/dialogs/EngineSettingsDialog.ui
 )
 
 set(
@@ -115,6 +157,7 @@ set(
     ${UI_SOURCES}
     ${GAME_SOURCES}
     ${DIALOGS_SOURCES}
+    ${DOCKS_SOURCES}
     ${UTILS_SOURCES}
     ${UIS}
     resources.qrc
@@ -156,7 +199,8 @@ endif()
 target_include_directories(chess PRIVATE
     "${CMAKE_BINARY_DIR}/chess_autogen/include"
     ${CMAKE_SOURCE_DIR}/src
-    ${CMAKE_SOURCE_DIR}/src/chess
+    ${CMAKE_SOURCE_DIR}/src/board
+    ${CMAKE_SOURCE_DIR}/src/xiangqi
     ${CMAKE_SOURCE_DIR}/src/menus
     ${CMAKE_SOURCE_DIR}/src/ui
     ${CMAKE_SOURCE_DIR}/src/game
@@ -186,6 +230,18 @@ set_target_properties(chess PROPERTIES
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE FALSE
+)
+
+# Copy external assets next to the executable so they are loaded from disk
+# instead of being embedded in the binary via Qt resources.
+add_custom_command(TARGET chess POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/img" "$<TARGET_FILE_DIR:chess>/img"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/sound" "$<TARGET_FILE_DIR:chess>/sound"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/resources" "$<TARGET_FILE_DIR:chess>/resources"
+    COMMENT "Copying external assets (img, sound, resources) to output directory"
 )
 
 include(GNUInstallDirs)

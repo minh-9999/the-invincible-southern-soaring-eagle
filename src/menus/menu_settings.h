@@ -1,7 +1,7 @@
 #ifndef MENU_SETTINGS_H
 #define MENU_SETTINGS_H
 
-#include "../chess/clockwidget.h"
+#include "../widgets/clockwidget.h"
 
 #include <QAction>
 #include <QIcon>
@@ -100,15 +100,6 @@ public slots:
 
     /** @brief Opens the advanced/other settings dialog (placeholder). */
     void showOtherSettings();
-
-    /** @brief Prompts the user to load a custom board image. */
-    void onLoadCustomBoard();
-
-    /** @brief Prompts the user to load a custom piece set folder. */
-    void onLoadCustomPieces();
-
-    /** @brief Resets board and piece themes back to defaults. */
-    void onResetCustomTheme();
 };
 
 #endif // MENU_SETTINGS_H

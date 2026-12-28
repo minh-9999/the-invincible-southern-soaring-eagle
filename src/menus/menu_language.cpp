@@ -38,6 +38,7 @@ void LanguageMenu::changeLanguage()
     if (!action)
         return;
 
+    // Language actions carry the locale code in their data.
     currentLangCode = action->data().toString();
     // Remember to go to settings
     QSettings settings("YourCompany", "YourApp");

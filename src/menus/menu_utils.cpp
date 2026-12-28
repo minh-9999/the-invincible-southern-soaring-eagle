@@ -16,6 +16,7 @@ void MenuUtils::addFullWidthSeparator(QMenu* menu, int height)
     separatorLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     separatorLabel->setStyleSheet("background-color: #a0a0a0; margin: 0; padding: 0;");
 
+    // QWidgetAction lets the menu host a label with a custom separator height.
     QWidgetAction* separatorAction = new QWidgetAction(menu);
     separatorAction->setDefaultWidget(separatorLabel);
     menu->addAction(separatorAction);

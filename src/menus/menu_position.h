@@ -1,6 +1,7 @@
 #ifndef MENU_POSITION_H
 #define MENU_POSITION_H
 
+#include <QDockWidget>
 #include <QMainWindow>
 #include <QObject>
 #include <QToolBar>
@@ -35,11 +36,14 @@ public:
      * @param toolbar Toolbar to populate with actions.
      * @param parent Parent widget for the created QAction objects.
      */
-    void addPositionActionsToToolBar(QToolBar* toolbar, QWidget* parent);
+    void addPositionActionsToToolBar(QToolBar* toolbar);
 
 public slots:
     /** @brief Opens the position editing prompt. */
     void editPosition();
+
+    /** @brief Toggles the active side to move (Red <-> Black). */
+    void exchangeTurn();
 
     /** @brief Rotates/reverses the chessboard orientation. */
     void reverseBoard();
@@ -56,6 +60,19 @@ public slots:
 private:
     QMainWindow* m_mainWindow = nullptr;
     ChessBoardWidget* m_chessBoard = nullptr;
+    QWidget* m_editPosPanel = nullptr;
+    QList<class QPushButton*> m_editPieceButtons;
+    QAction* m_editPosAction = nullptr;
+    QAction* m_exchangeTurnAction = nullptr;
+    QAction* m_reverseBoardAction = nullptr;
+    QAction* m_copyPositionAction = nullptr;
+    QAction* m_copyMovesAction = nullptr;
+    QAction* m_pastePositionAction = nullptr;
+    bool m_isEditing = false;
+
+    void setEditMode(bool editing);
+    void updateEditPaletteSizes();
+    bool eventFilter(QObject* watched, QEvent* event) override;
 };
 
 #endif // MENU_POSITION_H

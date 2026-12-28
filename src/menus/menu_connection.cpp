@@ -1,4 +1,4 @@
-﻿// MenuConnection implementation: builds connection menu and toolbar actions.
+// MenuConnection implementation: builds connection menu and toolbar actions.
 #include "menu_connection.h"
 #include "menu_utils.h"
 
@@ -13,6 +13,7 @@
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QLineEdit>
+#include <QSettings>
 #include <QSpinBox>
 
 MenuConnection::MenuConnection(QObject* parent) : QObject(parent)
@@ -23,41 +24,43 @@ void MenuConnection::connectionMenus(QMainWindow* window)
 {
     QMenu* connectionMenu = new QMenu(tr("Connection"), window);
 
-    QAction* settingsAct = connectionMenu->addAction(QIcon(":/icons/connection_settings_icon.png"),
-                                                     tr("Connection Settings..."));
+    QAction* settingsAct = connectionMenu->addAction(QIcon(":/icons/connection_settings.png"),
+                                                     tr("Connection Settings ..."));
     settingsAct->setShortcut(QKeySequence("Ctrl+T"));
 
-    QAction* newConnAct = connectionMenu->addAction(QIcon(":/icons/connection_add_icon.png"),
-                                                    tr("New Connection..."));
+    QAction* newConnAct =
+        connectionMenu->addAction(QIcon(":/icons/connection_add.png"), tr("New Connection ..."));
     newConnAct->setShortcut(QKeySequence("Ctrl+Shift+N"));
 
-    QAction* editConnAct = connectionMenu->addAction(QIcon(":/icons/edit_connection_icon.png"),
-                                                     tr("Edit Connection..."));
+    QAction* editConnAct =
+        connectionMenu->addAction(QIcon(":/icons/edit_connection.png"), tr("Edit Connection ..."));
     editConnAct->setShortcut(QKeySequence("Ctrl+X"));
 
     QAction* connectToAct =
-        connectionMenu->addAction(QIcon(":/icons/connect_to_icon.png"), tr("Connect To"));
-    connectToAct->setShortcut(QKeySequence("Ctrl+Q"));
+        connectionMenu->addAction(QIcon(":/icons/connect_to.png"), tr("Connect To"));
+    connectToAct->setShortcut(QKeySequence("Ctrl+Shift+Q"));
 
     QAction* debugInfoAct =
-        connectionMenu->addAction(QIcon(":/icons/debug_icon.png"), tr("Show Debug Info"));
+        connectionMenu->addAction(QIcon(":/icons/debug.png"), tr("Show Debug Info"));
     debugInfoAct->setShortcut(QKeySequence("Ctrl+D"));
 
     // connectionMenu->addSeparator();
     MenuUtils::addFullWidthSeparator(connectionMenu, 2);
 
     QAction* manualModeAct =
-        connectionMenu->addAction(QIcon(":/icons/manual_icon.png"), tr("Manual Mode"));
+        connectionMenu->addAction(QIcon(":/icons/manual.png"), tr("Manual Mode"));
     manualModeAct->setShortcut(QKeySequence("Ctrl+Shift+M"));
 
     QAction* transmitAct =
-        connectionMenu->addAction(QIcon(":/icons/transmit_icon.png"), tr("Transmit To Game"));
+        connectionMenu->addAction(QIcon(":/icons/transmit.png"), tr("Transmit To Game"));
     transmitAct->setShortcut(Qt::Key_F5);
 
     QAction* autoClickAct =
-        connectionMenu->addAction(QIcon(":/icons/auto_click_icon.png"), tr("Auto Click"));
+        connectionMenu->addAction(QIcon(":/icons/auto_click.png"), tr("Auto Click"));
     autoClickAct->setShortcut(QKeySequence("Ctrl+Shift+C"));
 
+    toolbarActions = {settingsAct,  newConnAct,    editConnAct, connectToAct,
+                      debugInfoAct, manualModeAct, transmitAct, autoClickAct};
     window->menuBar()->addMenu(connectionMenu);
 
     connect(settingsAct, &QAction::triggered, this, &MenuConnection::onConnectionSettings);
@@ -70,58 +73,42 @@ void MenuConnection::connectionMenus(QMainWindow* window)
     connect(autoClickAct, &QAction::triggered, this, &MenuConnection::onAutoClick);
 }
 
-void MenuConnection::addConnectActionsToToolBar(QToolBar* toolBar, QWidget* parent)
+void MenuConnection::populateToolBar(QToolBar* toolbar)
 {
-    QAction* settingsAct = new QAction(QIcon(":/icons/connection_settings_icon.png"),
-                                       tr("Connection Settings..."), parent);
-    toolBar->addAction(settingsAct);
+    // Match the primary toolbar leading spacer.
+    auto* leadingSpacer = new QWidget(toolbar);
+    leadingSpacer->setFixedWidth(20);
+    leadingSpacer->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    toolbar->addWidget(leadingSpacer);
 
-    QAction* newConnAct =
-        new QAction(QIcon(":/icons/connection_add_icon.png"), tr("New Connection..."), parent);
-    toolBar->addAction(newConnAct);
-
-    QAction* editConnAct =
-        new QAction(QIcon(":/icons/edit_connection_icon.png"), tr("Edit Connection..."), parent);
-    toolBar->addAction(editConnAct);
-
-    QAction* connectToAct =
-        new QAction(QIcon(":/icons/connect_to_icon.png"), tr("Connect To"), parent);
-    toolBar->addAction(connectToAct);
-
-    QAction* debugInfoAct =
-        new QAction(QIcon(":/icons/debug_icon.png"), tr("Show Debug Info"), parent);
-    toolBar->addAction(debugInfoAct);
-
-    toolBar->addSeparator();
-
-    QAction* manualModeAct =
-        new QAction(QIcon(":/icons/manual_icon.png"), tr("Manual Mode"), parent);
-    toolBar->addAction(manualModeAct);
-
-    QAction* transmitAct =
-        new QAction(QIcon(":/icons/transmit_icon.png"), tr("Transmit To Game"), parent);
-    toolBar->addAction(transmitAct);
-
-    QAction* autoClickAct =
-        new QAction(QIcon(":/icons/auto_click_icon.png"), tr("Auto Click"), parent);
-    toolBar->addAction(autoClickAct);
-
-    QObject::connect(settingsAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onConnectionSettings"); });
-    QObject::connect(newConnAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onNewConnection"); });
-    QObject::connect(editConnAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onEditConnection"); });
-    QObject::connect(connectToAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onConnectTo"); });
-    QObject::connect(debugInfoAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onShowDebugInfo"); });
-    QObject::connect(manualModeAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onManualMode"); });
-    QObject::connect(transmitAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onTransmitToGame"); });
-    QObject::connect(autoClickAct, &QAction::triggered, parent,
-                     [=]() { QMetaObject::invokeMethod(parent, "onAutoClick"); });
+    // Website choices belong to the toolbar; configuration loading can populate this selector
+    // later.
+    auto* selector = new QComboBox(toolbar);
+    selector->addItems({QStringLiteral("天天象棋 - xiangqi.qq.com"), QStringLiteral("ZIGA"),
+                        QStringLiteral("PlayOK"), QStringLiteral("ClubXiangqi"),
+                        QStringLiteral("Xiangqi.com"), QStringLiteral("MoveskyXiangqi")});
+    selector->setStyleSheet("QComboBox { color: blue; font-weight: bold; }");
+    QSettings settings("XiangqiApp", "Preferences");
+    const int index = selector->findText(settings.value("connection/site").toString());
+    if (index >= 0)
+        selector->setCurrentIndex(index);
+    connect(selector, &QComboBox::currentTextChanged, this, [](const QString& site)
+            { QSettings("XiangqiApp", "Preferences").setValue("connection/site", site); });
+    toolbar->addWidget(selector);
+    auto addRightPadding = [toolbar]()
+    {
+        auto* spacer = new QWidget(toolbar);
+        spacer->setFixedWidth(10);
+        toolbar->addWidget(spacer);
+    };
+    addRightPadding();
+    toolbar->addSeparator();
+    for (int i = 0; i < toolbarActions.size(); ++i)
+    {
+        toolbar->addAction(toolbarActions[i]);
+    }
+    addRightPadding();
+    toolbar->addSeparator();
 }
 
 void MenuConnection::onConnectionSettings()
